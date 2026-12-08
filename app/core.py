@@ -163,8 +163,9 @@ DEFAULTS: dict = {
     "setup_done": False,   # first-run wizard finished
     "ignored": [],
     "ui": {"terminal_font": False},
-    "readd": {"quality_profile": "HD-1080p", "movie_root": "/movies",
-              "tv_root": "/tv", "language_profile": "English"},
+    "readd": {"quality_profile": "HD-1080p",  # older installs: one profile for both
+              "movie_quality_profile": "", "tv_quality_profile": "",
+              "movie_root": "/movies", "tv_root": "/tv", "language_profile": "English"},
     "auth": {"username": "", "password_hash": "", "secret": ""},
 }
 
@@ -202,6 +203,9 @@ def load_config() -> dict:
         if any(not str(k).startswith((MOVIE + ":", SERIES + ":")) for k in cfg.get("ignored", [])):
             cfg["ignored"] = [_norm_key(k) for k in cfg["ignored"]]  # Film:/Serie: -> movie:/series:
             _write_json(CONFIG_FILE, {**raw, "ignored": cfg["ignored"]})
+        for k in ("movie_quality_profile", "tv_quality_profile"):  # split per app since 2.9.0
+            if not cfg["readd"].get(k):
+                cfg["readd"][k] = cfg["readd"].get("quality_profile") or ""
         if "setup_done" not in raw:  # installs from before the wizard are already set up
             cfg["setup_done"] = bool(raw.get("radarr_url") or raw.get("sonarr_url"))
         if not cfg["auth"].get("secret"):
@@ -789,22 +793,49 @@ def _pick(items: list[dict], name: str) -> dict | None:
     return (items or [None])[0]
 
 
-async def readd(entry: dict) -> str:
+def _choose(items: list[dict], wanted: str | None, default: str, what: str, service: str) -> dict | None:
+    """The profile picked in the re-add dialog (must exist), else the one from Settings
+    (falls back to the first when Settings names one that is gone)."""
+    if wanted:
+        for it in items or []:
+            if str(it.get("name", "")).lower() == wanted.lower():
+                return it
+        raise APIError(f"{service} has no {what} '{wanted}'.")
+    return _pick(items, default)
+
+
+async def _root_folder(cfg: dict, service: str, wanted: str | None, default: str) -> str:
+    """Root folder picked in the dialog; only folders Radarr/Sonarr actually have are accepted."""
+    if not wanted:
+        return default
+    folders = await arr(cfg, service, "GET", "/api/v3/rootfolder") or []
+    paths = {str(f.get("path", "")).rstrip("/") or "/" for f in folders if f.get("path")}
+    if wanted.rstrip("/") not in paths:
+        raise APIError(f"{service} has no root folder '{wanted}'.")
+    return wanted
+
+
+async def readd(entry: dict, choice: dict | None = None) -> str:
+    """Re-add a nuked title. choice may hold quality_profile, root_folder and language_profile
+    picked in the re-add dialog; anything missing comes from Settings."""
     cfg = load_config()
     opts = cfg["readd"]
+    choice = {k: str(v).strip() for k, v in (choice or {}).items() if v and str(v).strip()}
     title, tid = entry.get("title", "?"), str(entry.get("tmdb_id") or "-")
     if not tid.isdigit():
         raise APIError(f"No TMDb ID stored for '{title}' — cannot re-add.")
     if is_movie(entry):
-        qp = _pick(await arr(cfg, "Radarr", "GET", "/api/v3/qualityprofile"), opts["quality_profile"])
+        qp = _choose(await arr(cfg, "Radarr", "GET", "/api/v3/qualityprofile"),
+                     choice.get("quality_profile"), opts["movie_quality_profile"], "quality profile", "Radarr")
         if not qp:
             raise APIError("Radarr: no quality profiles found.")
+        root = await _root_folder(cfg, "Radarr", choice.get("root_folder"), opts["movie_root"])
         movie = await arr(cfg, "Radarr", "GET", "/api/v3/movie/lookup/tmdb", {"tmdbId": tid})
         if not isinstance(movie, dict) or not movie.get("title"):
             raise APIError(f"Radarr could not find TMDb ID {tid}.")
         if movie.get("id"):
             raise APIError(f"'{title}' is already in Radarr.")
-        movie.update({"qualityProfileId": qp["id"], "rootFolderPath": opts["movie_root"],
+        movie.update({"qualityProfileId": qp["id"], "rootFolderPath": root,
                       "monitored": True, "minimumAvailability": "announced",
                       "addOptions": {"searchForMovie": True}})
         added = await arr(cfg, "Radarr", "POST", "/api/v3/movie", body=movie)
@@ -813,9 +844,11 @@ async def readd(entry: dict) -> str:
     tvdb = await tvdb_from_tmdb(cfg, tid)
     if not tvdb:
         raise APIError(f"Could not find a TVDB ID for '{title}' — cannot re-add to Sonarr.")
-    qp = _pick(await arr(cfg, "Sonarr", "GET", "/api/v3/qualityprofile"), opts["quality_profile"])
+    qp = _choose(await arr(cfg, "Sonarr", "GET", "/api/v3/qualityprofile"),
+                 choice.get("quality_profile"), opts["tv_quality_profile"], "quality profile", "Sonarr")
     if not qp:
         raise APIError("Sonarr: no quality profiles found.")
+    root = await _root_folder(cfg, "Sonarr", choice.get("root_folder"), opts["tv_root"])
     found = await arr(cfg, "Sonarr", "GET", "/api/v3/series/lookup", {"term": f"tvdb:{tvdb}"})
     if not found:
         raise APIError(f"Sonarr could not find TVDB ID {tvdb}.")
@@ -823,12 +856,14 @@ async def readd(entry: dict) -> str:
     if series.get("id"):
         raise APIError(f"'{title}' is already in Sonarr.")
     try:  # Sonarr v3 needs a language profile; v4 ignores it
-        lp = _pick(await arr(cfg, "Sonarr", "GET", "/api/v3/languageprofile"), opts["language_profile"])
+        lps = await arr(cfg, "Sonarr", "GET", "/api/v3/languageprofile")
+    except APIError:
+        lps = None
+    if lps:
+        lp = _choose(lps, choice.get("language_profile"), opts["language_profile"], "language profile", "Sonarr")
         if lp:
             series["languageProfileId"] = lp["id"]
-    except APIError:
-        pass
-    series.update({"qualityProfileId": qp["id"], "rootFolderPath": opts["tv_root"],
+    series.update({"qualityProfileId": qp["id"], "rootFolderPath": root,
                    "monitored": True, "seasonFolder": True,
                    "addOptions": {"monitor": "all", "searchForMissingEpisodes": True,
                                   "searchForCutoffUnmetEpisodes": False}})

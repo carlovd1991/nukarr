@@ -868,29 +868,71 @@ function renderHistoryRows() {
   }).join("") || `<tr><td colspan="9" class="empty">No titles match.</td></tr>`;
 }
 
+// ── Re-add options (lists straight from Radarr/Sonarr) ─────────────────────────
+const optionList = (list, cur) => {
+  const all = [...new Set([...(list || []), ...(cur ? [cur] : [])])];
+  return all.map((v) => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
+};
+
+// Fields for Settings and the wizard: a dropdown per Radarr/Sonarr list; a text field
+// when that server cannot be reached, so a setting can still be changed.
+function readdFields(o, r) {
+  const pick = (x, name, label, list, cur) => x.ok
+    ? `<label class="field"><span>${label}</span><select name="readd.${name}">${optionList(list, cur)}</select></label>`
+    : `<label class="field"><span>${label}</span><input name="readd.${name}" value="${esc(cur)}"></label>`;
+  const part = (x, service, rows) => {
+    if (!x.configured) return "";
+    const note = x.ok ? "" : `<p class="bad small wide">${service}: ${esc(x.error)}</p>`;
+    return `<h3 class="sub-title wide">${service}</h3>${note}${rows.map(([n, l, list]) => pick(x, n, l, x[list], r[n])).join("")}`;
+  };
+  const html = part(o.radarr, "Radarr", [["movie_quality_profile", "Quality profile", "quality_profiles"], ["movie_root", "Root folder", "root_folders"]])
+    + part(o.sonarr, "Sonarr", [["tv_quality_profile", "Quality profile", "quality_profiles"], ["tv_root", "Root folder", "root_folders"],
+      ...(o.sonarr.ok && !o.sonarr.language_profiles?.length ? [] : [["language_profile", "Language profile (Sonarr v3)", "language_profiles"]])]);
+  return html || '<p class="muted wide">Add Radarr or Sonarr first.</p>';
+}
+
 function confirmReadd(e) {
   if (!e) return;
   const isMovie = e.type === "movie";
+  const service = isMovie ? "Radarr" : "Sonarr";
   const r = S.history.readd;
+  const cur = { quality_profile: isMovie ? r.movie_quality_profile : r.tv_quality_profile,
+    root_folder: isMovie ? r.movie_root : r.tv_root, language_profile: r.language_profile };
   openDialog(`
-    <h2>Re-add to ${isMovie ? "Radarr" : "Sonarr"}?</h2>
+    <h2>Re-add to ${service}?</h2>
     <dl class="dl">
       <dt>Title</dt><dd>${esc(e.title)}</dd>
       <dt>Year</dt><dd>${esc(e.year)}</dd>
       <dt>TMDb ID</dt><dd>${tmdbLink(e.tmdb_id, isMovie)}</dd>
-      <dt>Quality profile</dt><dd>${esc(r.quality_profile)}</dd>
-      <dt>Root folder</dt><dd>${esc(isMovie ? r.movie_root : r.tv_root)}</dd>
     </dl>
-    <p class="muted small">${isMovie ? "Radarr" : "Sonarr"} adds it as monitored and starts searching right away. It shows up in ${isMovie ? "Movies" : "Series"} after the next fetch.</p>
+    <div class="fieldset readd-pick" id="readd-pick">
+      <label class="field"><span>Quality profile</span><select name="quality_profile" disabled><option>${esc(cur.quality_profile)}</option></select></label>
+      <label class="field"><span>Root folder</span><select name="root_folder" disabled><option>${esc(cur.root_folder)}</option></select></label>
+    </div>
+    <p class="muted small" id="readd-note">Loading the lists from ${service}…</p>
+    <p class="muted small">${service} adds it as monitored and starts searching right away. It shows up in ${isMovie ? "Movies" : "Series"} after the next fetch.</p>
     <p class="form-error" id="readd-error"></p>
     <div class="dialog-actions"><button class="btn" data-close>Cancel</button>
       <button class="btn btn-primary" id="do-readd">${ICON.readd} Re-add</button></div>`, (dlg) => {
+    api("/api/readd/options", { method: "POST", body: {} }).then((o) => {
+      const x = o[isMovie ? "radarr" : "sonarr"];
+      if (!x.ok) throw new Error(x.error || `${service} is not configured.`);
+      const rows = [["quality_profile", "Quality profile", x.quality_profiles], ["root_folder", "Root folder", x.root_folders]];
+      if (!isMovie && x.language_profiles?.length) rows.push(["language_profile", "Language profile", x.language_profiles]);
+      $("#readd-pick", dlg).innerHTML = rows.map(([n, l, list]) =>
+        `<label class="field"><span>${l}</span><select name="${n}">${optionList(list, list.includes(cur[n]) ? cur[n] : list[0])}</select></label>`).join("");
+      $("#readd-note", dlg).remove();
+    }).catch((err) => {
+      $("#readd-note", dlg).textContent = `Could not load the lists (${err.message}); the Settings values are used.`;
+    });
     $("#do-readd", dlg).addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       btn.disabled = true;
       btn.textContent = "Re-adding…";
+      const body = { id: e.id };
+      for (const sel of dlg.querySelectorAll("#readd-pick select:not([disabled])")) body[sel.name] = sel.value;
       try {
-        const res = await api("/api/history/readd", { method: "POST", body: { id: e.id } });
+        const res = await api("/api/history/readd", { method: "POST", body });
         closeDialog();
         toast(res.message, "good");
         S.history = null;
@@ -1325,20 +1367,9 @@ async function viewSetup() {
   }
 
   if (step.id === "readd") {
-    const opts = (list, cur) => {
-      const all = [...new Set([...(list || []), ...(cur ? [cur] : [])])];
-      return all.map((v) => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
-    };
     const load = async () => {
-      const o = await api("/api/readd/options", { method: "POST", body: {} });
-      const r = s.readd;
-      const q = [...new Set([...(o.radarr.quality_profiles || []), ...(o.sonarr.quality_profiles || [])])];
-      $("#wz-readd").innerHTML = `
-        <label class="field"><span>Quality profile</span><select name="readd.quality_profile">${opts(q, r.quality_profile)}</select>
-          <small>Used for both movies and series.</small></label>
-        ${o.radarr.configured ? `<label class="field"><span>Movies root folder (Radarr)</span><select name="readd.movie_root">${opts(o.radarr.root_folders, r.movie_root)}</select></label>` : ""}
-        ${o.sonarr.configured ? `<label class="field"><span>Series root folder (Sonarr)</span><select name="readd.tv_root">${opts(o.sonarr.root_folders, r.tv_root)}</select></label>` : ""}
-        ${o.sonarr.language_profiles?.length ? `<label class="field"><span>Language profile (Sonarr v3)</span><select name="readd.language_profile">${opts(o.sonarr.language_profiles, r.language_profile)}</select></label>` : ""}`;
+      const o = await api("/api/readd/options", { method: "POST", body: form() });
+      $("#wz-readd").innerHTML = readdFields(o, s.readd);
       return o;
     };
     const check = async (btn) => {
@@ -1347,13 +1378,13 @@ async function viewSetup() {
         const o = await api("/api/readd/options", { method: "POST", body: {} });
         const f = form().readd || {};
         const res = [];
-        for (const [key, name, root] of [["radarr", "Radarr", f.movie_root], ["sonarr", "Sonarr", f.tv_root]]) {
+        for (const [key, name, qp, root] of [["radarr", "Radarr", f.movie_quality_profile, f.movie_root], ["sonarr", "Sonarr", f.tv_quality_profile, f.tv_root]]) {
           const x = o[key];
           if (!x.configured) { res.push({ name, ok: null, detail: "Not configured" }); continue; }
           if (!x.ok) { res.push({ name, ok: false, detail: x.error }); continue; }
-          const qOk = x.quality_profiles.includes(f.quality_profile);
+          const qOk = x.quality_profiles.includes(qp);
           const rOk = x.root_folders.includes(root);
-          res.push({ name, ok: qOk && rOk, detail: `${qOk ? "Quality profile found" : `No profile “${f.quality_profile}” — Nukarr then uses the first one`}; ${rOk ? "root folder found" : "root folder missing"}` });
+          res.push({ name, ok: qOk && rOk, detail: `${qOk ? "Quality profile found" : `No profile “${qp}” — Nukarr then uses the first one`}; ${rOk ? "root folder found" : "root folder missing"}` });
         }
         $("#wz-result").innerHTML = resultList(res);
       } catch (err) { $("#wz-result").innerHTML = `<p class="bad">${esc(err.message)}</p>`; }
@@ -1438,13 +1469,8 @@ async function viewSettings() {
           <input name="tmdb_key" type="password" value="${esc(s.tmdb_key)}" spellcheck="false" autocomplete="new-password">
           <small>Free read access token from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>.</small></label></div></section>
       <section class="panel panel-pad"><h2 class="section-title">Re-add</h2>
-        <p class="muted small" style="margin:-4px 0 12px">Used when you re-add a title from History.</p>
-        <div class="fieldset">
-          <label class="field"><span>Quality profile</span><input name="readd.quality_profile" value="${esc(r.quality_profile)}"></label>
-          <label class="field"><span>Language profile (Sonarr v3)</span><input name="readd.language_profile" value="${esc(r.language_profile)}"></label>
-          <label class="field"><span>Movies root folder</span><input name="readd.movie_root" value="${esc(r.movie_root)}"></label>
-          <label class="field"><span>Series root folder</span><input name="readd.tv_root" value="${esc(r.tv_root)}"></label>
-        </div></section>
+        <p class="muted small" style="margin:-4px 0 12px">Defaults when you re-add a title from History; you can still change them per title.</p>
+        <div class="fieldset" id="readd-fields"><p class="muted wide">Loading from Radarr and Sonarr…</p></div></section>
       <section class="panel panel-pad"><h2 class="section-title">Notifications</h2>
         <p class="muted small" style="margin:-4px 0 12px">Push notifications through <a href="https://ntfy.sh" target="_blank" rel="noopener noreferrer">ntfy</a>. Subscribe to the topic in the ntfy app. On ntfy.sh anyone who knows a topic can read it, so pick one that is hard to guess.</p>
         <div class="fieldset">
@@ -1571,6 +1597,9 @@ async function viewSettings() {
       }, 2000);
     } catch (err) { toast(err.message, "bad"); btn.disabled = false; }
   });
+  api("/api/readd/options", { method: "POST", body: {} })
+    .then((o) => { $("#readd-fields").innerHTML = readdFields(o, r); })
+    .catch((err) => { $("#readd-fields").innerHTML = `<p class="bad wide">${esc(err.message)}</p>`; });
   $("#form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {

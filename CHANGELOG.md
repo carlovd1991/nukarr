@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 — 2026-12-08
+- **Re-add with dropdowns**: quality profiles, root folders and language profiles are read from
+  Radarr and Sonarr. Settings and the setup wizard show them as dropdowns, with a separate quality
+  profile for Radarr and for Sonarr (the old shared setting is taken over for both). The re-add
+  dialog lets you pick another profile or root folder for that one title; Nukarr only accepts
+  profiles and folders that Radarr/Sonarr actually have.
+
 ## 2.8.1 — 2026-12-08
 - Python 3.15 (Docker image `python:3.15-slim`), FastAPI 0.165.2, uvicorn 0.55.0, httpx 0.29.0.
 - Dependabot no longer checks GitHub Actions (the repository has no workflows).

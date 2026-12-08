@@ -557,3 +557,6 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .blast { display: none; }
 }
+.fieldset > .sub-title { margin: 6px 0 -6px; }
+.fieldset > .sub-title:first-child { margin-top: 0; }
+.readd-pick { margin: 14px 0 6px; }

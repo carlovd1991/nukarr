@@ -21,7 +21,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.8.1")
+VERSION = os.environ.get("NUKARR_VERSION", "2.9.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -337,7 +337,7 @@ async def readd(body: dict = Body(...)):
     if not entry:
         raise HTTPException(404, "This entry is no longer in the history.")
     try:
-        msg = await core.readd(entry)
+        msg = await core.readd(entry, {k: body.get(k) for k in ("quality_profile", "root_folder", "language_profile")})
     except APIError as e:
         _fail(e)
     history = load_history()

@@ -34,7 +34,8 @@ click does nothing.
 
 ### History and re-add
 Everything you nuked, where it streamed then and where it streams now. Titles that left your
-services can be **re-added** with your own quality profile and root folder. **Clear history**
+services can be **re-added**: pick the quality profile and root folder from the lists in your
+Radarr or Sonarr, with your defaults from Settings already selected. **Clear history**
 writes a backup first and asks twice; **Backups** puts one back.
 
 <p align="center"><img src="docs/images/history.png" alt="Nuke history with re-add buttons" width="100%"></p>
