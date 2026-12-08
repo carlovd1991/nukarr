@@ -1,0 +1,9 @@
+data
+**/__pycache__
+**/.venv
+.git
+.github
+*.md
+LICENSE
+compose*.yaml
+.DS_Store

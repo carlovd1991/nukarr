@@ -1,0 +1,16 @@
+# Example for a fresh install. Copy it first:  cp compose-example.yaml compose.yaml
+services:
+  nukarr:
+    build: .
+    image: nukarr:latest
+    container_name: nukarr
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data # settings, history and the last fetch
+    environment:
+      TZ: Etc/UTC # your time zone, e.g. Europe/Amsterdam or America/New_York
+      # Optional: fix the login here instead of creating it on the first visit
+      # NUKARR_USERNAME: admin
+      # NUKARR_PASSWORD: change-me
