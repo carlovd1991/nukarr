@@ -622,7 +622,7 @@ function confirmDelete(kind, sel) {
         S.lib[kind].items = S.lib[kind].items.filter((i) => !gone.has(i.id));
         S.ui[kind].sel.clear();
         S.history = null;
-        if (res.deleted.length) toast(`Nuked ${plural(res.deleted.length, "title", "titles")}.`, "good");
+        if (res.deleted.length) toast(`Nuked ${plural(res.deleted.length, "title", "titles")}. Nukarr checks in a minute whether the files are really gone.`, "good");
         if (res.errors.length) toast("Couldn't nuke:\n" + res.errors.join("\n"), "bad");
         viewMedia(kind);
       } catch (e) {
@@ -760,7 +760,8 @@ async function viewHistory() {
     <div class="toolbar">
       <label class="search">${ICON.search}<input type="search" id="q" placeholder="Search" value="${esc(u.q)}" aria-label="Search history"></label>
       <div class="chips" role="group" aria-label="Filter">
-        ${[["all", "All"], ["readd", "Can be re-added"], ["streaming", "Still streaming"], ["library", "In library"]].map(([v, l]) =>
+        ${[["all", "All"], ["readd", "Can be re-added"], ["streaming", "Still streaming"], ["library", "In library"],
+           ...(h.items.some((e) => e.leftover) ? [["leftover", "Files left behind"]] : [])].map(([v, l]) =>
           `<button class="chip" data-filter="${v}" aria-pressed="${u.filter === v}">${l}</button>`).join("")}
       </div>
       <label class="mobile-sort">Sort <select id="msort">${HIST_COLS.map(([k, l]) => `<option value="${k}" ${u.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -807,9 +808,19 @@ async function viewHistory() {
     viewHistory();
   }));
   $("#msort").addEventListener("change", (e) => { u.sort = e.target.value; u.dir = e.target.value === "deleted_at" ? -1 : 1; renderHistoryRows(); });
-  $("#rows").addEventListener("click", (e) => {
+  $("#rows").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-readd]");
     if (b) confirmReadd(S.history.items.find((x) => x.id === b.dataset.readd));
+    const v = e.target.closest("[data-verify]");
+    if (v) {
+      v.disabled = true; v.textContent = "Checking…";
+      try {
+        const r = await api("/api/history/verify", { method: "POST" });
+        toast(r.left_behind ? `Still ${plural(r.left_behind, "folder", "folders")} left behind. Remove ${r.left_behind === 1 ? "it" : "them"} on the NAS, then check again.`
+          : "All folders are gone now.", r.left_behind ? "bad" : "good");
+        S.history = null; viewHistory();
+      } catch (err) { toast(err.message, "bad"); v.disabled = false; v.textContent = "Check again"; }
+    }
   });
   renderHistoryRows();
 }
@@ -821,6 +832,7 @@ function shownHistory() {
   if (u.filter === "readd") list = list.filter(canReadd);
   if (u.filter === "streaming") list = list.filter((e) => splitProv(e.now_providers).length);
   if (u.filter === "library") list = list.filter((e) => e.in_library === true);
+  if (u.filter === "leftover") list = list.filter((e) => e.leftover);
   if (q) list = list.filter((e) => [e.title, e.year, e.type, e.tmdb_id, e.providers, e.now_providers, e.deleted_at]
     .join(" ").toLowerCase().includes(q));
   const key = (e) => u.sort === "in_library" ? (e.in_library ? 0 : 1) : (e[u.sort] ?? "");
@@ -831,8 +843,10 @@ function renderHistoryRows() {
   const list = shownHistory();
   const all = S.history.items;
   const readd = all.filter(canReadd).length;
+  const left = all.filter((e) => e.leftover).length;
   $("#meta").textContent = `${plural(all.length, "title", "titles")}` +
     (readd ? `, ${readd} can be re-added` : "") +
+    (left ? `, ${left} with files left behind on the NAS` : "") +
     (S.history.has_library ? "" : ". Fetch Movies and Series to fill In library") +
     (list.length !== all.length ? `. Showing ${list.length}.` : ".");
   $("#rows").innerHTML = list.map((e) => {
@@ -840,7 +854,8 @@ function renderHistoryRows() {
     const lib = e.in_library === true ? '<span class="lib-yes">Yes</span>' : e.in_library === false ? '<span class="dash">–</span>' : "";
     const now = e.now_providers === undefined ? '<span class="muted small">Not rescanned</span>' : badges(splitProv(e.now_providers), e.title);
     return `<tr>
-      ${titleCell(e.title, posterURL(e, isMovie ? "movie" : "series"))}
+      ${titleCell(e.title, posterURL(e, isMovie ? "movie" : "series"), e.leftover
+        ? `<span class="tag tag-warn" title="Removed from ${isMovie ? "Radarr" : "Sonarr"}, but this folder is still on your NAS: ${esc(e.leftover.path)}">Files left behind</span>` : "")}
       <td class="num inline" data-label="Year">${esc(e.year)}</td>
       <td class="num inline" data-label="Type">${isMovie ? "Movie" : "Series"}</td>
       <td class="num inline" data-label="TMDb">${tmdbLink(e.tmdb_id, isMovie)}</td>
@@ -848,7 +863,7 @@ function renderHistoryRows() {
       <td data-label="Now on">${now}</td>
       <td class="inline" data-label="In library">${lib}</td>
       <td class="num inline" data-label="Nuked">${esc(e.deleted_at)}</td>
-      <td class="action">${canReadd(e) ? `<button class="btn btn-sm btn-readd" data-readd="${esc(e.id)}">${ICON.readd} Re-add</button>` : ""}</td>
+      <td class="action">${e.leftover ? `<button class="btn btn-sm" data-verify title="${esc(e.leftover.path)}">Check again</button>` : ""}${canReadd(e) ? `<button class="btn btn-sm btn-readd" data-readd="${esc(e.id)}">${ICON.readd} Re-add</button>` : ""}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="9" class="empty">No titles match.</td></tr>`;
 }
@@ -977,7 +992,9 @@ async function viewStats() {
       <p class="page-sub">Everything you nuked since ${firstDate}, including imported history.</p></div></header>
     <div class="tiles">
       <div class="tile"><span>Titles nuked</span><b>${st.total}</b><small>${plural(st.movies, "movie", "movies")}, ${st.series} series</small></div>
-      <div class="tile"><span>Space freed</span><b>${bytes(st.freed)}</b><small>Size known for ${st.sized} of ${st.total} titles. Nukarr tracks sizes since the web version.</small></div>
+      <div class="tile"><span>Space freed</span><b>${bytes(st.freed)}</b><small>${st.unconfirmed
+        ? `Plus ${bytes(st.unconfirmed)} not confirmed: ${plural(st.left_behind, "title", "titles")} left files behind. `
+        : ""}Size known for ${st.sized} of ${st.total} titles.</small></div>
       <div class="tile"><span>Back in your library</span><b>${o.back}</b><small>${st.readded ? `${st.readded} re-added with Nukarr` : "Titles you nuked that are in Radarr/Sonarr again"}</small></div>
       <div class="tile"><span>Still streaming</span><b>${rescanned ? Math.round((o.streaming / rescanned) * 100) : 0}%</b><small>${o.left} left your services since you nuked them</small></div>
     </div>

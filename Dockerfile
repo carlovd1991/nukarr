@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     NUKARR_DATA_DIR=/data \
     NUKARR_STATIC_DIR=/app/app/static \
-    NUKARR_VERSION=2.7.1
+    NUKARR_VERSION=2.8.0
 
 WORKDIR /app
 COPY requirements.txt ./

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.0 — 2026-12-08
+- **Files left behind** ([#2](https://github.com/carlovd1991/nukarr/issues/2)): Radarr/Sonarr confirm a
+  delete before the files are gone. Nukarr now remembers each title's folder and checks one and
+  five minutes after nuking whether it is still on the NAS (listed as unmapped in the root folder;
+  no file access needed). If so, the title gets a *Files left behind* label in History with
+  *Check again*, its space counts as unconfirmed in Stats, and ntfy sends a warning (Failed
+  checks). Rescans check again too.
+- **Security** ([#1](https://github.com/carlovd1991/nukarr/issues/1)): Pillow 13.0.0 (fixes known CVEs,
+  including JPEG decoding). Logos are only decoded as PNG or JPEG, downloads are capped at 1 MB
+  and logo-sized images, and logo file names from TMDb are validated before they are written.
+  Dependabot watches pip, Docker and GitHub Actions.
+
 ## 2.7.1 — 2026-12-08
 - History entries use `"type": "movie"` / `"series"` (was the Dutch `Film` / `Serie`). Existing
   history, ignored titles, the poster cache, backups and imported older exports are converted
