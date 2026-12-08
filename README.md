@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f2c230?style=flat-square&labelColor=191d16" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/python-3.13-f2c230?style=flat-square&labelColor=191d16&logo=python&logoColor=white" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/python-3.15-f2c230?style=flat-square&labelColor=191d16&logo=python&logoColor=white" alt="Python 3.15">
   <img src="https://img.shields.io/badge/docker-compose-f2c230?style=flat-square&labelColor=191d16&logo=docker&logoColor=white" alt="Docker Compose">
   <img src="https://img.shields.io/badge/works%20with-TMDb%20%C2%B7%20Radarr%20%C2%B7%20Sonarr%20%C2%B7%20Jellyfin%20%C2%B7%20Plex%20%C2%B7%20ntfy-f2c230?style=flat-square&labelColor=191d16" alt="Works with TMDb, Radarr, Sonarr, Jellyfin, Plex and ntfy">
 </p>
@@ -176,7 +176,7 @@ country, fetch your movies and series again.
 
 ## Development
 
-Python 3.13, FastAPI, httpx, Pillow; the frontend is plain HTML/CSS/JS without a build step.
+Python 3.15, FastAPI, httpx, Pillow; the frontend is plain HTML/CSS/JS without a build step.
 
 ```bash
 pip install -r requirements.txt

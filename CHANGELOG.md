@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 — 2026-12-08
+- Python 3.15 (Docker image `python:3.15-slim`), FastAPI 0.165.2, uvicorn 0.55.0, httpx 0.29.0.
+- Dependabot no longer checks GitHub Actions (the repository has no workflows).
+
 ## 2.8.0 — 2026-12-08
 - **Files left behind** ([#2](https://github.com/carlovd1991/nukarr/issues/2)): Radarr/Sonarr confirm a
   delete before the files are gone. Nukarr now remembers each title's folder and checks one and

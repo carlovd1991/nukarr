@@ -1,4 +1,4 @@
-# Weekly checks for updates; security fixes arrive as pull requests right away.
+# Weekly checks for Python packages and the Docker base image; security fixes arrive right away.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -12,7 +12,3 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
