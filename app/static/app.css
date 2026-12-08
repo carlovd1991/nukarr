@@ -382,6 +382,9 @@ table.list { width: 100%; border-collapse: collapse; }
   display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 3px; vertical-align: 1px;
   font-size: 11px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line);
 }
+.tag-warn { background: rgb(226 69 47 / .16); color: #ff8a73; border-color: rgb(226 69 47 / .5); }
+.list td.action { white-space: nowrap; }
+.list td.action .btn + .btn { margin-left: 6px; }
 .state-present { color: var(--ok); font-weight: 700; }
 .state-monitored { color: var(--ink-3); }
 .empty { padding: 48px 20px; text-align: center; color: var(--ink-2); }

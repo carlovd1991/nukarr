@@ -21,7 +21,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.7.1")
+VERSION = os.environ.get("NUKARR_VERSION", "2.8.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -221,7 +221,7 @@ def dashboard():
         last = {**last, "key": item_key(last.get("type"), last.get("tmdb_id")
                                         if str(last.get("tmdb_id", "-")).isdigit() else None)}
     out = {"last": last, "history_count": len(history),
-           "freed": sum(int(e.get("size") or 0) for e in history), "kinds": {}}
+           "freed": core.freed_bytes(history)[0], "kinds": {}}
     for kind in ("movies", "series"):
         sec = lib.get(kind) or {}
         items = [i for i in sec.get("items", [])
@@ -346,6 +346,14 @@ async def readd(body: dict = Body(...)):
             e["readded_at"] = core.now_str()  # counted in Stats
     core.save_history(history)
     return {"message": msg}
+
+
+@app.post("/api/history/verify")
+async def history_verify():
+    """'Check again': are folders of nuked titles still on the NAS?"""
+    await core.verify_nuked()
+    left = [e for e in load_history() if e.get("leftover")]
+    return {"left_behind": len(left)}
 
 
 @app.post("/api/history/backup")

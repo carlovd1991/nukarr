@@ -65,6 +65,8 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
 
 ### And more
 - **NAS meter**: free space, the part in the blast radius, and free space after nuking it all.
+- **Files left behind**: after a nuke Nukarr checks that the folder is really gone and flags it in
+  History if Radarr/Sonarr left files on the NAS.
 - **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly): new
   titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
 - **Posters** on hover, a login screen (one account), an optional terminal font.
@@ -167,6 +169,10 @@ country, fetch your movies and series again.
 - At most 10 failed logins per 10 minutes.
 - Nuking needs a deliberate 1.5-second hold; clearing the history needs a fresh backup and two
   confirmations, and the server refuses to clear without that backup.
+- After nuking, Nukarr checks that Radarr/Sonarr really removed the folder and warns if files
+  were left behind.
+- Images from TMDb are only decoded as PNG or JPEG, with size limits. Dependencies are watched
+  by Dependabot.
 
 ## Development
 

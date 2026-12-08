@@ -34,6 +34,9 @@ COLOR_FILE = DATA_DIR / "provider_colors.json"
 LOGO_DIR = DATA_DIR / "logos"
 TMDB_IMG = os.environ.get("NUKARR_TMDB_IMG", "https://image.tmdb.org/t/p")
 COLOR_MAX_AGE = 7 * 24 * 3600  # re-read the logos once a week
+LOGO_MAX_BYTES = 1_000_000      # a TMDb w92 logo is a few KB
+LOGO_MAX_PIXELS = 1024 * 1024   # refuse anything that is not logo-sized before decoding
+LOGO_PATH = re.compile(r"^/[A-Za-z0-9_-]{1,64}\.(?:png|jpe?g)$")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 TMDB_BASE = os.environ.get("NUKARR_TMDB_BASE", "https://api.themoviedb.org/3")
@@ -555,7 +558,7 @@ async def fetch_library(kind: str) -> None:
             "status": "Present" if m.get("hasFile") else "Monitored",
             "size": int(m.get("sizeOnDisk") or 0),
             "tmdb_id": m.get("tmdbId") or None, "tvdb_id": None,
-            "poster": poster_of(m), "root": _root(m),
+            "poster": poster_of(m), "root": _root(m), "path": m.get("path") or None,
         } for m in raw or []]
     else:
         raw = await arr(cfg, "Sonarr", "GET", "/api/v3/series")
@@ -569,7 +572,7 @@ async def fetch_library(kind: str) -> None:
                 "status": "Present" if files > 0 else "Monitored",
                 "size": int(stats.get("sizeOnDisk") or s.get("sizeOnDisk") or 0),
                 "tmdb_id": s.get("tmdbId") or None, "tvdb_id": s.get("tvdbId") or None,
-                "poster": poster_of(s), "root": _root(s),
+                "poster": poster_of(s), "root": _root(s), "path": s.get("path") or None,
             })
     job["total"] = len(base)
     sem = asyncio.Semaphore(WORKERS)
@@ -630,13 +633,113 @@ async def delete_items(kind: str, ids: list[int]) -> dict:
             "size": it.get("size", 0),
             "poster": it.get("poster"),
             "watched": it.get("watched"),
+            "path": it.get("path"),
+            **({"verify_pending": False} if it.get("path") else {}),
         })
         section["items"] = [x for x in section["items"] if x["id"] != i]
         deleted.append(it["title"])
     lib[kind] = section
     save_library(lib)
     save_history(history)
+    if deleted:
+        verify_nuked_soon()
     return {"deleted": deleted, "errors": errors}
+
+
+def freed_bytes(history: list[dict]) -> tuple[int, int]:
+    """(confirmed, unconfirmed) bytes freed; titles whose folder was left behind are unconfirmed."""
+    ok = sum(int(e.get("size") or 0) for e in history if not e.get("leftover"))
+    return ok, sum(int(e.get("size") or 0) for e in history if e.get("leftover"))
+
+
+# ── Did the files really go? ──────────────────────────────────────────────────
+# Radarr/Sonarr answer the DELETE right away and remove the files afterwards in the
+# background. If that fails (e.g. "Directory not empty" on an SMB share) the folder stays.
+# A folder that no movie/series owns any more is listed in the root folder's
+# "unmappedFolders", so that is checked — no file access needed.
+VERIFY_DELAYS = (60, 300)  # seconds: first look, then confirm before warning
+_verify_task: asyncio.Task | None = None
+
+
+def _norm_path(p) -> str:
+    return str(p or "").replace("\\", "/").rstrip("/")
+
+
+async def leftover_folders(cfg: dict) -> dict[str, set[str]]:
+    """{'movie': {...paths}, 'series': {...}} of folders in the root folders that Radarr/Sonarr
+    no longer own. A service that can't be reached is left out (unknown, not 'gone')."""
+    out: dict[str, set[str]] = {}
+    for typ, service in ((MOVIE, "Radarr"), (SERIES, "Sonarr")):
+        if not cfg.get(f"{service.lower()}_url"):
+            continue
+        try:
+            roots = await arr(cfg, service, "GET", "/api/v3/rootfolder", timeout=20) or []
+        except APIError:
+            continue
+        out[typ] = {_norm_path(u.get("path")) for r in roots for u in (r.get("unmappedFolders") or [])
+                    if u.get("path")}
+    return out
+
+
+async def verify_nuked(only_pending: bool = False) -> list[dict]:
+    """Check nuked titles whose files are not confirmed gone. Sets/clears "leftover" on history
+    entries and returns the entries that newly got a leftover flag."""
+    cfg = load_config()
+    found = await leftover_folders(cfg)
+    if not found:
+        return []
+    newly = []
+    with _lock:
+        history = load_history()
+        changed = False
+        for e in history:
+            path, typ = _norm_path(e.get("path")), norm_type(e.get("type"))
+            if not path or typ not in found or e.get("files_gone"):
+                continue
+            if only_pending and "leftover" not in e and e.get("verify_pending") is None:
+                continue
+            if path in found[typ]:
+                if "leftover" not in e:
+                    if e.get("verify_pending"):  # seen twice: really left behind
+                        e["leftover"] = {"path": e["path"], "since": now_str()}
+                        e.pop("verify_pending", None)
+                        newly.append(e)
+                    else:
+                        e["verify_pending"] = True
+                    changed = True
+            else:
+                e.pop("leftover", None)
+                e.pop("verify_pending", None)
+                e["files_gone"] = True
+                changed = True
+        if changed:
+            save_history(history)
+    return newly
+
+
+async def _verify_after_nuke() -> None:
+    from . import notify  # here to avoid a circular import
+    for delay in VERIFY_DELAYS:
+        await asyncio.sleep(delay)
+        newly = await verify_nuked(only_pending=True)
+        if newly:
+            cfg = load_config()
+            if notify.enabled(cfg, "errors"):
+                await notify.send_quietly(
+                    cfg, f"Files left behind for {len(newly)} nuked title{'s' if len(newly) != 1 else ''}",
+                    "Removed from Radarr/Sonarr, but the folder is still on your NAS:\n"
+                    + "\n".join(f"• {e['title']} — {e['leftover']['path']}" for e in newly[:12]),
+                    ["warning"], priority=4, click="#/history")
+
+
+def verify_nuked_soon() -> None:
+    """Check in the background whether just-nuked folders really disappear."""
+    global _verify_task
+    if _verify_task and not _verify_task.done():
+        _verify_task.cancel()  # restart the timer: one check covers every recent nuke
+    _verify_task = asyncio.create_task(_verify_after_nuke())
+    _tasks.add(_verify_task)
+    _verify_task.add_done_callback(_tasks.discard)
 
 
 async def rescan_history() -> None:
@@ -671,6 +774,10 @@ async def rescan_history() -> None:
         if entry_id(e) in results:
             e["now_providers"] = results[entry_id(e)]
     save_history(history)
+    try:
+        await verify_nuked()  # also see whether left-behind folders were cleaned up
+    except Exception:  # noqa: BLE001 — the rescan itself succeeded
+        pass
     job["message"] = ("Rescan complete" if not failed
                       else f"Rescan complete — {failed} failed (kept previous value)")
 
@@ -798,7 +905,12 @@ def logo_color(data: bytes) -> tuple[str, str]:
     from io import BytesIO
 
     from PIL import Image
-    im = Image.open(BytesIO(data)).convert("RGB")
+    if len(data) > LOGO_MAX_BYTES:
+        raise ValueError("logo too large")
+    with Image.open(BytesIO(data), formats=["PNG", "JPEG"]) as src:  # nothing else gets decoded
+        if src.width * src.height > LOGO_MAX_PIXELS:
+            raise ValueError("logo too large")
+        im = src.convert("RGB")
     im.thumbnail((64, 64))
     q = im.quantize(colors=8, method=Image.Quantize.MEDIANCUT)
     pal = q.getpalette()
@@ -841,6 +953,8 @@ async def refresh_logo_colors(force: bool = False, wanted: set[str] | None = Non
         for p in j.get("results", []):
             raw, path = p.get("provider_name") or "", p.get("logo_path")
             if not raw or not path or is_amazon_channel(raw):
+                continue
+            if not LOGO_PATH.match(str(path)):  # also used as a file name below
                 continue
             name = normalize(raw)
             if p.get("provider_id") is not None:
