@@ -1,37 +1,75 @@
-# Nukarr
+<p align="center">
+  <img src="docs/images/banner.png" alt="Nukarr — find what's on your NAS and on your streaming services, then nuke it" width="100%">
+</p>
 
-**Find the movies and series on your NAS that you can also stream — and nuke them.**
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f2c230?style=flat-square&labelColor=191d16" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.13-f2c230?style=flat-square&labelColor=191d16&logo=python&logoColor=white" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/docker-compose-f2c230?style=flat-square&labelColor=191d16&logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/works%20with-Radarr%20%C2%B7%20Sonarr%20%C2%B7%20Jellyfin%20%C2%B7%20Plex-f2c230?style=flat-square&labelColor=191d16" alt="Works with Radarr, Sonarr, Jellyfin and Plex">
+</p>
 
-Nukarr reads your library from Radarr and Sonarr and asks TMDb (JustWatch data) where every title
+**Nukarr** reads your library from Radarr and Sonarr and asks TMDb (JustWatch data) where every title
 streams in your country. Everything that is also on a streaming service you pay for is *in the
 blast radius*: select it, hold the button, and Radarr/Sonarr delete it including the files. Every
 nuke is kept in a history, so you can see later whether a title is still streaming and re-add it
 with one click when it is not.
 
-Current version: **2.7.1** — see [CHANGELOG.md](CHANGELOG.md).
+<p align="center"><img src="docs/images/overview.png" alt="Overview: 775 GB in the blast radius, NAS meter, last nuked title" width="100%"></p>
 
 ## Features
 
-- **Setup wizard** on the first visit: TMDb, country and services, Radarr/Sonarr, Jellyfin/Plex,
-  re-add options, notifications and the automatic check — every step with a test button.
-- **Overview**: space in the blast radius, a NAS meter (free space, the part you can nuke, free space
-  afterwards), last nuked title with poster, library numbers, media-server library updates.
-- **Movies and Series**: fetch from Radarr/Sonarr, check every title on TMDb, search, filter, sort.
-  Shows size, NAS status, where it streams (links to JustWatch) and — with Jellyfin or Plex — whether
-  you watched it. Posters on hover. **Ignore** titles you want to keep; they don't count on the
-  overview.
-- **Hold to nuke**: select titles, hold the button for 1.5 s (with a countdown). A short click does
-  nothing.
-- **History**: everything you nuked, where it streamed then and now (**Rescan**), **Re-add** with
-  your quality profile and root folder, export to txt/JSON, import JSON.
-  **Clear history** writes a backup first and asks twice; **Backups** restores one.
-- **Stats**: titles nuked per month, space freed, which services the nuked titles were on, and what
-  happened next (still streaming, left your services, back in your library).
-- **Services**: the streaming services TMDb knows for your country, coloured like their own logo.
-  **Sync with TMDb** adds new services and follows renames everywhere (settings and history).
-- **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly):
-  new titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
-- Login screen (one account), dark military theme, works on a phone, optional terminal font.
+### Pick your targets
+Fetch from Radarr and Sonarr and every title is checked on TMDb. See size, NAS status, where it
+streams (with links to JustWatch) and — with Jellyfin or Plex — whether and when you watched it.
+Filter on **Watched + on my services** for the safest picks, and **Ignore** what you want to keep.
+
+<p align="center"><img src="docs/images/movies.png" alt="Movies list with three titles armed" width="100%"></p>
+
+### Hold to nuke
+Selected titles are *armed*. Nuking takes a deliberate 1.5-second hold with a countdown; a short
+click does nothing.
+
+<p align="center"><img src="docs/images/hold.png" alt="Nuke dialog with the T-minus countdown" width="100%"></p>
+
+### History and re-add
+Everything you nuked, where it streamed then and where it streams now. Titles that left your
+services can be **re-added** with your own quality profile and root folder. **Clear history**
+writes a backup first and asks twice; **Backups** puts one back.
+
+<p align="center"><img src="docs/images/history.png" alt="Nuke history with re-add buttons" width="100%"></p>
+
+### Stats
+Titles nuked per month, space freed, which services your nuked titles were on, and what happened
+next: still streaming, gone from your services, or back in your library.
+
+<p align="center"><img src="docs/images/stats.png" alt="Stats page with monthly chart and service breakdown" width="100%"></p>
+
+### Your country, your services
+Streaming offers differ per country. Nukarr uses TMDb's data for the country you pick and shows
+its services in the colours of their own logos. **Sync with TMDb** adds new services and follows
+renames everywhere.
+
+<p align="center"><img src="docs/images/services.png" alt="Streaming services in their logo colours" width="100%"></p>
+
+### Setup wizard
+The first visit walks you through TMDb, country and services, Radarr/Sonarr, Jellyfin/Plex,
+re-add options, notifications and the automatic check — every step with a test button.
+
+<p align="center"><img src="docs/images/setup.png" alt="Setup wizard, step 2: country and services" width="100%"></p>
+
+### On your phone
+The whole app works on a phone, with a tab bar at the bottom. Add it to your home screen.
+
+<p align="center"><img src="docs/images/mobile.png" alt="Overview and movies on a phone" width="70%"></p>
+
+### And more
+- **NAS meter**: free space, the part in the blast radius, and free space after nuking it all.
+- **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly): new
+  titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
+- **Posters** on hover, a login screen (one account), an optional terminal font.
+
+<sub>Screenshots use demo data. What changed per version: [CHANGELOG.md](CHANGELOG.md).</sub>
 
 ## Requirements
 
