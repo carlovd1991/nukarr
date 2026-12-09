@@ -9,6 +9,9 @@
   <img src="https://img.shields.io/badge/works%20with-TMDb%20%C2%B7%20Radarr%20%C2%B7%20Sonarr%20%C2%B7%20Jellyfin%20%C2%B7%20Plex%20%C2%B7%20ntfy-f2c230?style=flat-square&labelColor=191d16" alt="Works with TMDb, Radarr, Sonarr, Jellyfin, Plex and ntfy">
 </p>
 
+## Full disclosure
+This app and repo is unapologetically co-created and co-managed with AI.
+
 **Nukarr** reads your library from Radarr and Sonarr and asks TMDb (JustWatch data) where every title
 streams in your country. Everything that is also on a streaming service you pay for is *in the
 blast radius*: select it, hold the button, and Radarr/Sonarr delete it including the files. Every
