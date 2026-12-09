@@ -12,6 +12,7 @@
 ## Full disclosure
 This app and repo is unapologetically co-created and co-managed with AI.
 
+## App
 **Nukarr** reads your library from Radarr and Sonarr and asks TMDb (JustWatch data) where every title
 streams in your country. Everything that is also on a streaming service you pay for is *in the
 blast radius*: select it, hold the button, and Radarr/Sonarr delete it including the files. Every
