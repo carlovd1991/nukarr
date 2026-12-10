@@ -731,7 +731,7 @@ async def _verify_after_nuke() -> None:
             if notify.enabled(cfg, "errors"):
                 await notify.send_quietly(
                     cfg, f"Files left behind for {len(newly)} nuked title{'s' if len(newly) != 1 else ''}",
-                    "Removed from Radarr/Sonarr, but the folder is still on your NAS:\n"
+                    "Removed from Radarr/Sonarr, but the folder is still in your storage:\n"
                     + "\n".join(f"• {e['title']} — {e['leftover']['path']}" for e in newly[:12]),
                     ["warning"], priority=4, click="#/history")
 

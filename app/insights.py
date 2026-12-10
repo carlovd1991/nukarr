@@ -1,4 +1,4 @@
-"""Watched status (Jellyfin / Plex), NAS disk space and statistics."""
+"""Watched status (Jellyfin / Plex), storage space and statistics."""
 from __future__ import annotations
 
 import time
@@ -165,7 +165,7 @@ _disk_cache: dict = {"at": 0.0, "data": None}
 
 
 async def disks(force: bool = False) -> dict:
-    """NAS disks as Radarr/Sonarr see them, with the root folders on each. Cached 5 minutes."""
+    """Storage disks as Radarr/Sonarr see them, with the root folders on each. Cached 5 minutes."""
     if not force and _disk_cache["data"] and time.time() - _disk_cache["at"] < 300:
         return _disk_cache["data"]
     cfg = load_config()

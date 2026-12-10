@@ -220,7 +220,7 @@ async def run_check() -> str:
         await send_quietly(
             cfg, f"{core.fmt_bytes(size)} in the blast radius",
             f"{len(movies)} movie{'s' if len(movies) != 1 else ''} and {len(series)} series "
-            "on your NAS are also on your streaming services.", ["bomb"], click="#/overview")
+            "on your media shelf are also on your streaming services.", ["bomb"], click="#/overview")
     if errors and enabled(cfg, "errors"):
         await send_quietly(cfg, "Nukarr check failed", "\n".join(errors), ["warning"], priority=4, click="#/settings")
 

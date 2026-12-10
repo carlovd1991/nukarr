@@ -273,14 +273,14 @@ async function jobFinished(name, job) {
   }
 }
 
-// ── NAS meter (overview) ─────────────────────────────────────────────────────
+// ── Storage meter (overview) ─────────────────────────────────────────────────────
 async function loadStorage() {
   let st;
   try { st = await api("/api/storage"); } catch { return; }
-  const el = $("#nas");
+  const el = $("#storage");
   if (!el || !st.disks.length) return;
   const pct = (a, b) => Math.round((a / b) * 100);
-  el.innerHTML = `<h2 class="section-title">NAS</h2>` + st.disks.map((d) => {
+  el.innerHTML = `<h2 class="section-title">Storage</h2>` + st.disks.map((d) => {
     if (!d.total) { // size of the share unknown: free space only
       return `<div class="disk"><div class="disk-head"><span><b>${bytes(d.free)}</b> free</span>
         <span class="muted small">${esc(d.roots.join(", "))}</span></div>
@@ -332,8 +332,8 @@ async function viewOverview() {
   } else {
     hero = `<div class="hero-figure">${fig.n}<small>${fig.u}</small></div>
       <p class="hero-text">${reclaim
-        ? `in the blast radius. That much of your NAS is also on your streaming services: <strong>${plural(m.available, "movie", "movies")}</strong> and <strong>${s.available} series</strong>, ready to nuke.`
-        : "in the blast radius. Nothing on your NAS is on your streaming services right now."}</p>
+        ? `in the blast radius. That much of your library is also on your streaming services: <strong>${plural(m.available, "movie", "movies")}</strong> and <strong>${s.available} series</strong>, ready to nuke.`
+        : "in the blast radius. Nothing in your library is on your streaming services right now."}</p>
       ${ignoredCount ? `<p class="hero-note">${plural(ignoredCount, "ignored title is", "ignored titles are")} left out of this count.</p>` : ""}
       <div class="actions">
         ${m.available ? '<a class="btn btn-primary" href="#/movies" data-avail>Review movies</a>' : ""}
@@ -363,7 +363,7 @@ async function viewOverview() {
 
   $("#view").innerHTML = `
     <section class="hero">${hero}</section>
-    <section class="panel panel-pad nas" id="nas" hidden></section>
+    <section class="panel panel-pad storage" id="storage" hidden></section>
     <div class="grid-2">
       <section class="panel panel-pad"><h2 class="section-title">Last nuked</h2>${lastHTML}</section>
       <section class="panel panel-pad"><h2 class="section-title">Library</h2>
@@ -410,7 +410,7 @@ async function startFetch(kind) {
 
 // ── Movies / Series ──────────────────────────────────────────────────────────
 const MEDIA_COLS_ALL = [
-  ["title", "Title"], ["year", "Year"], ["status", "NAS"], ["size", "Size"], ["watched", "Watched"],
+  ["title", "Title"], ["year", "Year"], ["status", "Library"], ["size", "Size"], ["watched", "Watched"],
   ["tmdb_id", "TMDb ID"], ["providers", "Available on"],
 ];
 // "Watched" only shows when a media server (Jellyfin / Plex) is configured
@@ -541,7 +541,7 @@ function renderRows(kind) {
       <td class="check"><input type="checkbox" ${u.sel.has(i.id) ? "checked" : ""} aria-label="Select ${esc(i.title)}"></td>
       ${titleCell(i.title, posterURL(i, isMovie ? "movie" : "series"), i.ignored ? '<span class="tag">Ignored</span>' : "")}
       <td class="num inline" data-label="Year">${esc(i.year)}</td>
-      <td class="inline ${i.status === "Present" ? "state-present" : "state-monitored"}" data-label="NAS">${i.status}</td>
+      <td class="inline ${i.status === "Present" ? "state-present" : "state-monitored"}" data-label="Library">${i.status}</td>
       <td class="num inline" data-label="Size">${bytes(i.size)}</td>
       ${showWatched ? `<td class="inline" data-label="Watched">${watchedCell(i.watched, S.lib[kind])}</td>` : ""}
       <td class="num inline" data-label="TMDb">${tmdbLink(i.tmdb_id, isMovie)}</td>
@@ -816,7 +816,7 @@ async function viewHistory() {
       v.disabled = true; v.textContent = "Checking…";
       try {
         const r = await api("/api/history/verify", { method: "POST" });
-        toast(r.left_behind ? `Still ${plural(r.left_behind, "folder", "folders")} left behind. Remove ${r.left_behind === 1 ? "it" : "them"} on the NAS, then check again.`
+        toast(r.left_behind ? `Still ${plural(r.left_behind, "folder", "folders")} left behind. Remove ${r.left_behind === 1 ? "it" : "them"} from your storage, then check again.`
           : "All folders are gone now.", r.left_behind ? "bad" : "good");
         S.history = null; viewHistory();
       } catch (err) { toast(err.message, "bad"); v.disabled = false; v.textContent = "Check again"; }
@@ -846,7 +846,7 @@ function renderHistoryRows() {
   const left = all.filter((e) => e.leftover).length;
   $("#meta").textContent = `${plural(all.length, "title", "titles")}` +
     (readd ? `, ${readd} can be re-added` : "") +
-    (left ? `, ${left} with files left behind on the NAS` : "") +
+    (left ? `, ${left} with files left behind in storage` : "") +
     (S.history.has_library ? "" : ". Fetch Movies and Series to fill In library") +
     (list.length !== all.length ? `. Showing ${list.length}.` : ".");
   $("#rows").innerHTML = list.map((e) => {
@@ -855,7 +855,7 @@ function renderHistoryRows() {
     const now = e.now_providers === undefined ? '<span class="muted small">Not rescanned</span>' : badges(splitProv(e.now_providers), e.title);
     return `<tr>
       ${titleCell(e.title, posterURL(e, isMovie ? "movie" : "series"), e.leftover
-        ? `<span class="tag tag-warn" title="Removed from ${isMovie ? "Radarr" : "Sonarr"}, but this folder is still on your NAS: ${esc(e.leftover.path)}">Files left behind</span>` : "")}
+        ? `<span class="tag tag-warn" title="Removed from ${isMovie ? "Radarr" : "Sonarr"}, but this folder is still in your storage: ${esc(e.leftover.path)}">Files left behind</span>` : "")}
       <td class="num inline" data-label="Year">${esc(e.year)}</td>
       <td class="num inline" data-label="Type">${isMovie ? "Movie" : "Series"}</td>
       <td class="num inline" data-label="TMDb">${tmdbLink(e.tmdb_id, isMovie)}</td>

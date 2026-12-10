@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.1 — 2026-12-10
+- Wording no longer assumes a NAS: the overview meter is now **Storage**, the column on Movies and
+  Series is **Library**, and texts and notifications speak of your library, storage or media shelf.
+
 ## 2.9.0 — 2026-12-08
 - **Re-add with dropdowns**: quality profiles, root folders and language profiles are read from
   Radarr and Sonarr. Settings and the setup wizard show them as dropdowns, with a separate quality
@@ -14,7 +18,7 @@
 ## 2.8.0 — 2026-12-08
 - **Files left behind** ([#2](https://github.com/carlovd1991/nukarr/issues/2)): Radarr/Sonarr confirm a
   delete before the files are gone. Nukarr now remembers each title's folder and checks one and
-  five minutes after nuking whether it is still on the NAS (listed as unmapped in the root folder;
+  five minutes after nuking whether it is still in storage (listed as unmapped in the root folder;
   no file access needed). If so, the title gets a *Files left behind* label in History with
   *Check again*, its space counts as unconfirmed in Stats, and ntfy sends a warning (Failed
   checks). Rescans check again too.
@@ -45,12 +49,12 @@
 
 ## 2.5.x
 - Optional terminal font (IBM Plex Mono); the stencil type stays.
-- NAS meter: a root folder is no longer matched to the container's own disk when Radarr/Sonarr
+- Storage meter: a root folder is no longer matched to the container's own disk when Radarr/Sonarr
   don't list its mount; the root folder's own measurement is used.
 
 ## 2.4.0
 - Watched column from Jellyfin and/or Plex, with sorting and a "Watched + on my services" filter.
-- NAS meter on the overview.
+- Storage meter on the overview.
 - Stats page over the whole history.
 - Plex is hidden everywhere until it is configured.
 

@@ -235,8 +235,8 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
 .hero .actions { margin-top: 20px; }
 .hero-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); }
 
-/* NAS meter */
-.nas { margin-bottom: 16px; }
+/* Storage meter */
+.storage { margin-bottom: 16px; }
 .disk + .disk { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .disk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .meter { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--panel-2); gap: 2px; }

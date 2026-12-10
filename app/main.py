@@ -21,7 +21,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.9.0")
+VERSION = os.environ.get("NUKARR_VERSION", "2.9.1")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -350,7 +350,7 @@ async def readd(body: dict = Body(...)):
 
 @app.post("/api/history/verify")
 async def history_verify():
-    """'Check again': are folders of nuked titles still on the NAS?"""
+    """'Check again': are folders of nuked titles still in storage?"""
     await core.verify_nuked()
     left = [e for e in load_history() if e.get("leftover")]
     return {"left_behind": len(left)}

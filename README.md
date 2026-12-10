@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Nukarr — find what's on your NAS and on your streaming services, then nuke it" width="100%">
+  <img src="docs/images/banner.png" alt="Nukarr — find what's on your media shelf and on your streaming services, then nuke it" width="100%">
 </p>
 
 <p align="center">
@@ -19,12 +19,12 @@ blast radius*: select it, hold the button, and Radarr/Sonarr delete it including
 nuke is kept in a history, so you can see later whether a title is still streaming and re-add it
 with one click when it is not.
 
-<p align="center"><img src="docs/images/overview.png" alt="Overview: 775 GB in the blast radius, NAS meter, last nuked title" width="100%"></p>
+<p align="center"><img src="docs/images/overview.png" alt="Overview: 775 GB in the blast radius, storage meter, last nuked title" width="100%"></p>
 
 ## Features
 
 ### Pick your targets
-Fetch from Radarr and Sonarr and every title is checked on TMDb. See size, NAS status, where it
+Fetch from Radarr and Sonarr and every title is checked on TMDb. See size, whether it's in your library, where it
 streams (with links to JustWatch) and — with Jellyfin or Plex — whether and when you watched it.
 Filter on **Watched + on my services** for the safest picks, and **Ignore** what you want to keep.
 
@@ -69,9 +69,9 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
 <p align="center"><img src="docs/images/mobile.png" alt="Overview and movies on a phone" width="70%"></p>
 
 ### And more
-- **NAS meter**: free space, the part in the blast radius, and free space after nuking it all.
+- **Storage meter**: free space, the part in the blast radius, and free space after nuking it all.
 - **Files left behind**: after a nuke Nukarr checks that the folder is really gone and flags it in
-  History if Radarr/Sonarr left files on the NAS.
+  History if Radarr/Sonarr left files in your storage.
 - **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly): new
   titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
 - **Posters** on hover, a login screen (one account), an optional terminal font.
