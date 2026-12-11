@@ -10,7 +10,7 @@
 </p>
 
 ## Full disclosure
-This app and repo is unapologetically co-created and co-managed with AI.
+This app and repo is unapologetically co-created and co-managed with AI in The Netherlands🇳🇱.
 
 ## App
 **Nukarr** reads your library from Radarr and Sonarr and asks TMDb (JustWatch data) where every title
