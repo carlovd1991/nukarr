@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.16.0 — 2026-12-11
+- **Quality column** on Movies and Series: the quality profile each title has in Radarr or Sonarr,
+  sortable and searchable. It fills in on the next fetch.
+- **Quality filter**: a second row of chips with one chip per profile in use and its count. It
+  works together with the other filters, so *On my services* plus *Ultra-HD* shows the 4K titles
+  that also stream.
+- Selected filter chips (Movies, Series and History) use the theme's accent colour instead of
+  white.
+- README and website screenshots updated.
+
 ## 2.15.0 — 2026-12-11
 - **A test button per service** in Settings (Radarr, Sonarr, Jellyfin, Plex, TMDb), plus **Test all**.
   Each answers with what matters: the Radarr/Sonarr version, quality profiles and root folders with

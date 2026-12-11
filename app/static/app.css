@@ -327,7 +327,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
   min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line);
   background: transparent; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2);
 }
-.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--silo); }
+.chip[aria-pressed="true"] { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
 .chips-quality { flex-basis: 100%; align-items: center; }
 .chips-label { font-size: 13px; font-weight: 600; color: var(--ink-3); margin-right: 4px; }
 .chip-n { font-weight: 400; opacity: .7; margin-left: 2px; }

@@ -27,11 +27,12 @@ See it in action on the website: **[carlovd1991.github.io/nukarr](https://carlov
 ## Features
 
 ### Pick your targets
-Fetch from Radarr and Sonarr and every title is checked on TMDb. See size, whether it's in your library, where it
-streams (with links to JustWatch) and — with Jellyfin or Plex — whether and when you watched it.
-Filter on **Watched + on my services** for the safest picks, and **Ignore** what you want to keep.
+Fetch from Radarr and Sonarr and every title is checked on TMDb. See size, quality profile, whether it's in
+your library, where it streams (with links to JustWatch) and — with Jellyfin or Plex — whether and when you
+watched it. Filter on **Watched + on my services** for the safest picks, narrow it down per quality profile,
+and **Ignore** what you want to keep.
 
-<p align="center"><img src="docs/images/movies.png" alt="Movies list with three titles armed" width="100%"></p>
+<p align="center"><img src="docs/images/movies.png" alt="Movies list with quality profiles, the quality filter and three titles armed" width="100%"></p>
 
 ### Hold to nuke
 Selected titles are *armed*. Nuking takes a deliberate 1.5-second hold with a countdown; a short
@@ -199,8 +200,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.15.0`) and as its minor version
-(`2.15`). Pin `:2.15` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.16.0`) and as its minor version
+(`2.16`). Pin `:2.16` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so
