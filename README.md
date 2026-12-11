@@ -84,6 +84,8 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
 
 ### And more
 - **Storage meter**: free space, the part in the blast radius, and free space after nuking it all.
+  It updates every 5 minutes. Using a recycle bin on your storage? Empty it after nuking to get the
+  space back.
 - **Files left behind**: after a nuke Nukarr checks that the folder is really gone and flags it in
   History if Radarr/Sonarr left files in your storage.
 - **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily, weekly or any
@@ -202,8 +204,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.17.0`) and as its minor version
-(`2.17`). Pin `:2.17` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.18.0`) and as its minor version
+(`2.18`). Pin `:2.18` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so

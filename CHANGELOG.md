@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.18.0 — 2026-12-11
+- **Settings → Theme** (was Appearance) shows the four themes as the same previews as the setup
+  wizard instead of a dropdown. On phones the selected one shows its description.
+- The storage meter says to empty the recycle bin on your storage after nuking, and that it updates
+  every 5 minutes.
+- README and website screenshots updated.
+
 ## 2.17.0 — 2026-12-11
 - **Count a service for movies, series or both**: under Services → Your services every checked
   service has *Both / Movies / Series*. Set Videoland to *Series* and a film that's only on
