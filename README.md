@@ -41,9 +41,11 @@ Hold on, and it goes off. Radarr/Sonarr delete the titles and they move to Histo
 <p align="center"><img src="docs/images/blast.jpg" alt="The blast flash and shockwave over the movies list after a nuke" width="100%"></p>
 
 ### History and re-add
-Everything you nuked, where it streamed then and where it streams now. Titles that left your
-services can be **re-added**: pick the quality profile and root folder from the lists in your
-Radarr or Sonarr, with your defaults from Settings already selected. **Clear history**
+Everything you nuked, where it streamed then and where it streams now. The automatic check
+rescans History, so when a title leaves your services you see it here (and get an ntfy
+notification if you like). Then **re-add** it: pick the quality profile and root folder from the
+lists in your Radarr or Sonarr, with your defaults from Settings already selected, and the search
+starts right away. Like nuking, re-adding is always your call, never automatic. **Clear history**
 writes a backup first and asks twice; **Backups** puts one back.
 
 <p align="center"><img src="docs/images/history.png" alt="Nuke history with re-add buttons" width="100%"></p>
