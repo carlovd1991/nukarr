@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.13.0 — 2026-12-11
+- **Ready-made image** for amd64 and arm64: `ghcr.io/carlovd1991/nukarr`, tagged `latest`, the
+  version (`2.13.0`) and the minor version (`2.13`). Installing needs only the compose file;
+  updating is `docker compose pull && docker compose up -d`. Every release is built and published
+  by GitHub Actions, with a signed build provenance attestation.
+- `compose-example.yaml` uses the image, with building from source as a commented alternative, an
+  optional `user:` for other user IDs and `no-new-privileges`.
+- README: install from the image, a section for Unraid, Portainer and Synology, and building it
+  yourself as an option.
+- Dependabot also keeps the GitHub Actions in the workflow up to date.
+
 ## 2.12.0 — 2026-12-11
 - **Security**: saved keys and tokens stay with their own server. When the Radarr, Sonarr,
   Jellyfin, Plex or ntfy address points to another host, the saved key has to be typed again;

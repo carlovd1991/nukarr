@@ -113,38 +113,51 @@ it is applied before the page is drawn. Missile is the default and is used in th
 
 ## Install
 
+Nukarr comes as a ready-made image for amd64 and arm64 (Raspberry Pi, most NAS boxes, Apple
+Silicon): `ghcr.io/carlovd1991/nukarr`. All you need is the compose file.
+
 ```bash
-git clone https://github.com/carlovd1991/nukarr.git
-cd nukarr
-mkdir data                             # Nukarr runs as user 1000 and must be able to write here
-cp compose-example.yaml compose.yaml   # adjust port, TZ and data folder if you like
-docker compose up -d --build
+mkdir nukarr && cd nukarr
+mkdir data       # Nukarr runs as user 1000 and must be able to write here
+curl -o compose.yaml https://raw.githubusercontent.com/carlovd1991/nukarr/main/compose-example.yaml
+docker compose up -d
 ```
 
-If your own user ID isn't 1000 (`id -u`), give the folder to the container user:
-`sudo chown 1000 data`.
-
-`compose.yaml` is your own copy and is ignored by git, so `git pull` never overwrites it.
+Adjust the port and `TZ` in `compose.yaml` if you like. If your own user ID isn't 1000 (`id -u`),
+give the folder to the container user with `sudo chown 1000 data`, or set `user:` in the compose
+file.
 
 Open `http://<your-server>:8000` and create the login (username and password). The first screen asks
 for a one-time **setup code**: Nukarr prints it in the container log (`docker logs nukarr`), so only
 someone with access to the server can claim the app.
 The setup wizard then walks you through the rest.
 
-Settings and history are stored in `./data` (mounted at `/data`). Set your time zone with `TZ` in
-`compose.yaml`; the automatic check uses it.
+Settings and history are stored in `./data` (mounted at `/data`).
+
+### Unraid, Portainer, Synology and other GUIs
+
+Create a container from `ghcr.io/carlovd1991/nukarr:latest` with port `8000`, a folder mapped to
+`/data` and the variable `TZ`. Or paste `compose-example.yaml` as a stack.
 
 ### Without Compose
 
-Plain Docker works just as well. From the `nukarr` folder, after `mkdir data`:
-
 ```bash
-docker build -t nukarr .
 docker run -d --name nukarr --restart unless-stopped \
-  -p 8000:8000 -v "$(pwd)/data:/data" -e TZ=Europe/Amsterdam nukarr
+  -p 8000:8000 -v "$(pwd)/data:/data" -e TZ=Europe/Amsterdam ghcr.io/carlovd1991/nukarr:latest
 ```
 
-To update: `git pull`, `docker build -t nukarr .`, `docker rm -f nukarr` and the same `docker run`.
+To update: `docker pull ghcr.io/carlovd1991/nukarr:latest`, `docker rm -f nukarr` and the same
+`docker run`.
+
+### Build it yourself
+
+```bash
+git clone https://github.com/carlovd1991/nukarr.git && cd nukarr
+mkdir data && cp compose-example.yaml compose.yaml
+```
+
+In `compose.yaml`, swap the `image:` line for `build: .`, then `docker compose up -d --build`.
+`compose.yaml` is your own copy and is ignored by git, so `git pull` never overwrites it.
 
 ### Behind a reverse proxy
 
@@ -154,7 +167,7 @@ Nukarr listens on port 8000 and honours `X-Forwarded-*` headers. For Traefik on 
 ```yaml
 services:
   nukarr:
-    build: .
+    image: ghcr.io/carlovd1991/nukarr:latest
     container_name: nukarr
     restart: unless-stopped
     volumes:
@@ -177,9 +190,13 @@ If Radarr and Sonarr are on the same Docker network, use addresses like `http://
 ### Update
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+Every release is published as `latest`, as its version (`2.13.0`) and as its minor version
+(`2.13`). Pin `:2.13` in `compose.yaml` to get fixes but no new features. Building it yourself:
+`git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so
 browsers pick up the new version right after an update; no hard refresh needed.
@@ -255,7 +272,9 @@ Want it anyway? Feel free to fork Nukarr and build it yourself.
 
 ## Development
 
-Python 3.15, FastAPI, httpx, Pillow; the frontend is plain HTML/CSS/JS without a build step.
+Python 3.15, FastAPI, httpx, Pillow; the frontend is plain HTML/CSS/JS without a build step. Each
+release builds the image for amd64 and arm64 with GitHub Actions (`.github/workflows/docker.yml`)
+and publishes it to ghcr.io with a signed build provenance attestation.
 
 ```bash
 pip install -r requirements.txt

@@ -1,16 +1,24 @@
-# Example for a fresh install. Copy it first:  cp compose-example.yaml compose.yaml
+# Nukarr: copy this file first, then start it.
+#   mkdir data
+#   cp compose-example.yaml compose.yaml
+#   docker compose up -d
+# Update:  docker compose pull && docker compose up -d
 services:
   nukarr:
-    build: .
-    image: nukarr:latest
+    image: ghcr.io/carlovd1991/nukarr:latest # or pin a version, e.g. :2.12
+    # build: . # build from the source in this folder instead of pulling the image
     container_name: nukarr
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8000:8000" # change the left number to use another port on your server
     volumes:
-      - ./data:/data # settings, history and the last fetch
+      - ./data:/data # settings, history and the last fetch; must be writable for user 1000
     environment:
-      TZ: Etc/UTC # your time zone, e.g. Europe/Amsterdam or America/New_York
-      # Optional: fix the login here instead of creating it on the first visit
+      TZ: Etc/UTC # your time zone, e.g. Europe/Amsterdam; dates and the automatic check use it
+      # Optional: set the login here instead of creating it with the setup code on the first visit
       # NUKARR_USERNAME: admin
       # NUKARR_PASSWORD: change-me
+    # Optional: run as another user if ./data belongs to someone else (check with: ls -n)
+    # user: "1001:1001"
+    security_opt:
+      - no-new-privileges:true

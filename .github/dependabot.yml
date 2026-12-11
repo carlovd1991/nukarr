@@ -1,4 +1,5 @@
-# Weekly checks for Python packages and the Docker base image; security fixes arrive right away.
+# Weekly checks for Python packages, the Docker base image and the GitHub Actions used to build
+# the image. Security fixes arrive right away (Dependabot security updates are on).
 version: 2
 updates:
   - package-ecosystem: pip
@@ -12,3 +13,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
