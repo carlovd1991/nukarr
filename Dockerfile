@@ -1,11 +1,10 @@
-# Nukarr — find the movies and series on your NAS that also stream on your services, and nuke them
+# Nukarr — find the movies and series in your library that also stream on your services, and nuke them
 FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     NUKARR_DATA_DIR=/data \
-    NUKARR_STATIC_DIR=/app/app/static \
-    NUKARR_VERSION=2.10.0
+    NUKARR_STATIC_DIR=/app/app/static
 
 WORKDIR /app
 COPY requirements.txt ./

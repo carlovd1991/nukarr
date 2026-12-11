@@ -103,7 +103,7 @@ it is applied before the page is drawn. Missile is the default and is used in th
 
 ## Requirements
 
-- Docker with Compose
+- Docker (Compose optional)
 - Radarr and/or Sonarr (v3 or later)
 - A free [TMDb](https://www.themoviedb.org) account: the **API Read Access Token** from
   Settings → API
@@ -114,9 +114,13 @@ it is applied before the page is drawn. Missile is the default and is used in th
 ```bash
 git clone https://github.com/carlovd1991/nukarr.git
 cd nukarr
+mkdir data                             # Nukarr runs as user 1000 and must be able to write here
 cp compose-example.yaml compose.yaml   # adjust port, TZ and data folder if you like
 docker compose up -d --build
 ```
+
+If your own user ID isn't 1000 (`id -u`), give the folder to the container user:
+`sudo chown 1000 data`.
 
 `compose.yaml` is your own copy and is ignored by git, so `git pull` never overwrites it.
 
@@ -125,6 +129,18 @@ The setup wizard then walks you through the rest.
 
 Settings and history are stored in `./data` (mounted at `/data`). Set your time zone with `TZ` in
 `compose.yaml`; the automatic check uses it.
+
+### Without Compose
+
+Plain Docker works just as well. From the `nukarr` folder, after `mkdir data`:
+
+```bash
+docker build -t nukarr .
+docker run -d --name nukarr --restart unless-stopped \
+  -p 8000:8000 -v "$(pwd)/data:/data" -e TZ=Europe/Amsterdam nukarr
+```
+
+To update: `git pull`, `docker build -t nukarr .`, `docker rm -f nukarr` and the same `docker run`.
 
 ### Behind a reverse proxy
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1 — 2026-12-11
+- Docker shows the right version in Settings (the Dockerfile no longer sets its own).
+- README: Compose is optional, with the plain `docker run` commands, and a note to create `data/`
+  first so the container user (1000) can write to it.
+
 ## 2.11.0 — 2026-12-11
 - **Cron schedule** for the automatic check: next to every day and every week, Frequency has
   **Custom (cron)** with a five-field expression. Below the field Nukarr translates it into plain
