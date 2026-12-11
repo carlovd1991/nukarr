@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.17.0 — 2026-12-11
+- **Count a service for movies, series or both**: under Services → Your services every checked
+  service has *Both / Movies / Series*. Set Videoland to *Series* and a film that's only on
+  Videoland stays out of the blast radius, while a series on Videoland stays in. On Movies and
+  Series the service still shows, struck through, so you can see why a title doesn't count.
+- Unchecking a service or changing what it counts for applies right away, without a new fetch.
+  The overview, storage meter, filters, notifications and the automatic check all follow it.
+- README, website and the services screenshot updated.
+
 ## 2.16.0 — 2026-12-11
 - **Quality column** on Movies and Series: the quality profile each title has in Radarr or Sonarr,
   sortable and searchable. It fills in on the next fetch.

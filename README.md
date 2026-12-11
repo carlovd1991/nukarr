@@ -63,9 +63,11 @@ next: still streaming, gone from your services, or back in your library.
 ### Your country, your services
 Streaming offers differ per country. Nukarr uses TMDb's data for the country you pick and shows
 its services in the colours of their own logos. **Sync with TMDb** adds new services and follows
-renames everywhere.
+renames everywhere. Each service you check counts for movies and series, or for only one of them:
+set Videoland to *Series* and a film that's only on Videoland stays out of the blast radius, while
+a series on Videoland is still in it. Changes apply right away, no new fetch needed.
 
-<p align="center"><img src="docs/images/services.png" alt="Streaming services in their logo colours" width="100%"></p>
+<p align="center"><img src="docs/images/services.png" alt="Streaming services in their logo colours, Videoland set to count for series only" width="100%"></p>
 
 ### Setup wizard
 The first visit walks you through the theme, TMDb, country and services, Radarr/Sonarr,
@@ -200,8 +202,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.16.0`) and as its minor version
-(`2.16`). Pin `:2.16` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.17.0`) and as its minor version
+(`2.17`). Pin `:2.17` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so
