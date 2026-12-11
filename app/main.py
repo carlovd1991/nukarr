@@ -475,7 +475,8 @@ def providers():
     out, logo = [], core.load_logo_colors()
     for n in names:
         bg, fg = badge_colors(n, logo)
-        out.append({"name": n, "bg": bg, "fg": fg, "selected": n in selected})
+        out.append({"name": n, "bg": bg, "fg": fg, "selected": n in selected,
+                    "scope": (cfg.get("provider_scope") or {}).get(n, "both")})
     return {"providers": out}
 
 
@@ -484,7 +485,28 @@ def put_providers(body: dict = Body(...)):
     cfg = load_config()
     cfg["providers"] = [str(p) for p in body.get("selected", [])]
     save_config(cfg)
+    core.apply_scope(cfg)  # an unchecked service stops counting right away
     return {"ok": True}
+
+
+@app.put("/api/providers/scope")
+def put_provider_scope(body: dict = Body(...)):
+    """Whether a service counts for movies and series, only movies or only series."""
+    name, scope = str(body.get("name") or ""), body.get("scope")
+    if scope not in ("both", "movies", "series"):
+        raise HTTPException(400, "Scope must be both, movies or series.")
+    cfg = load_config()
+    if name not in cfg.get("providers", []):
+        raise HTTPException(400, "Select the service first.")
+    sc = {k: v for k, v in (cfg.get("provider_scope") or {}).items() if k in cfg["providers"]}
+    if scope == "both":
+        sc.pop(name, None)
+    else:
+        sc[name] = scope
+    cfg["provider_scope"] = sc
+    save_config(cfg)
+    core.apply_scope(cfg)
+    return {"ok": True, "scope": scope}
 
 
 @app.post("/api/providers/check")

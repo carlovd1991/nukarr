@@ -160,6 +160,7 @@ THEMES = ("missile", "raketa", "daodan", "sarukh")  # first one is the default
 DEFAULTS: dict = {
     **{k: "" for k in URL_KEYS + SECRET_KEYS},
     "providers": [],
+    "provider_scope": {},  # service -> "movies" or "series" when it only counts for one kind
     "custom_providers": [],
     "region": "NL",        # TMDb / JustWatch country (ISO 3166-1)
     "setup_done": False,   # first-run wizard finished
@@ -270,6 +271,41 @@ def load_library() -> dict:
     with _lock:
         lib = _read_json(LIBRARY_FILE, {})
         return lib if isinstance(lib, dict) else {}
+
+
+def counts_for(cfg: dict, kind: str, name: str) -> bool:
+    """Whether a selected service counts for movies or series (provider_scope narrows it to one)."""
+    scope = (cfg.get("provider_scope") or {}).get(name)
+    return not scope or scope == kind
+
+
+def scoped(cfg: dict, kind: str, names) -> list[str]:
+    selected = set(cfg.get("providers", []))
+    return [n for n in names or [] if n in selected and counts_for(cfg, kind, n)]
+
+
+def skipped(cfg: dict, kind: str, names) -> list[str]:
+    """Selected services a title is on that don't count for its kind (shown dimmed)."""
+    selected = set(cfg.get("providers", []))
+    return [n for n in names or [] if n in selected and not counts_for(cfg, kind, n)]
+
+
+def apply_scope(cfg: dict) -> None:
+    """Re-applies the selected services and their scope to the last fetch, without fetching again.
+    'providers_all' keeps every selected service a title was found on; 'providers' is what counts."""
+    with _lock:
+        lib = _read_json(LIBRARY_FILE, {})
+        if not isinstance(lib, dict):
+            return
+        for kind, section in lib.items():
+            if kind not in ("movies", "series"):
+                continue
+            for it in (section or {}).get("items", []):
+                every = it.get("providers_all", it.get("providers") or [])
+                it["providers_all"] = every
+                it["providers"] = scoped(cfg, kind, every)
+                it["skipped"] = skipped(cfg, kind, every)
+        _write_json(LIBRARY_FILE, lib)
 
 
 def save_library(lib: dict) -> None:
@@ -601,7 +637,9 @@ async def fetch_library(kind: str) -> None:
             found = None
             if has_token and it["tmdb_id"]:
                 found = await providers_for(cfg, kind == "movies", it["tmdb_id"], selected)
-            it["providers"] = found or []
+            it["providers_all"] = found or []
+            it["providers"] = scoped(cfg, kind, found)
+            it["skipped"] = skipped(cfg, kind, found)
             job["done"] += 1
             return it
 
@@ -1084,6 +1122,8 @@ def apply_renames(renames: dict[str, str]) -> dict[str, str]:
         for section in lib.values():
             for it in (section or {}).get("items", []):
                 it["providers"] = fix(it.get("providers") or [])
+                if "providers_all" in it:
+                    it["providers_all"] = fix(it["providers_all"])
         save_library(lib)
     return used
 

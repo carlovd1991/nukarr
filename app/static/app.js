@@ -77,12 +77,13 @@ const justwatch = (t) => `https://www.justwatch.com/${jwLocale()}/search?q=${enc
 const splitProv = (s) => (!s || s === "-") ? [] : String(s).split(",").map((x) => x.trim()).filter(Boolean);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function badges(names, title) {
-  if (!names.length) return '<span class="dash">–</span>';
+function badges(names, title, skipped = [], kindLabel = "") {
+  if (!names.length && !skipped.length) return '<span class="dash">–</span>';
   return '<span class="badges">' + names.map((n) => {
     const [bg, fg] = S.colors[n] || ["#4d5a40", "#ffffff"];
     return `<a class="badge" style="background:${bg};color:${fg}" href="${justwatch(title)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(title)} on JustWatch">${esc(n)}</a>`;
-  }).join("") + "</span>";
+  }).join("") + skipped.map((n) =>
+    `<span class="badge badge-off" title="${esc(n)} doesn't count for ${kindLabel} (Services)">${esc(n)}</span>`).join("") + "</span>";
 }
 
 function posterURL(item, type) {
@@ -582,7 +583,7 @@ function renderRows(kind) {
       <td class="num inline" data-label="Size">${bytes(i.size)}</td>
       ${showWatched ? `<td class="inline" data-label="Watched">${watchedCell(i.watched, S.lib[kind])}</td>` : ""}
       <td class="num inline" data-label="TMDb">${tmdbLink(i.tmdb_id, isMovie)}</td>
-      <td data-label="On">${badges(i.providers, i.title)}</td>
+      <td data-label="On">${badges(i.providers, i.title, i.skipped || [], isMovie ? "movies" : "series")}</td>
     </tr>`).join("") || `<tr><td colspan="${showWatched ? 9 : 8}" class="empty">No titles match.</td></tr>`;
   syncAll(kind);
   renderArmed();
@@ -1123,7 +1124,7 @@ async function viewServices() {
   $("#view").innerHTML = `
     <header class="page-head">
       <div><h1 class="page-title">Streaming services</h1>
-        <p class="page-sub">Only the services you check are compared when you fetch. Fetch again after a change. Sync to pick up new or renamed services from TMDb.</p></div>
+        <p class="page-sub">Only the services you check count. Unchecking one, or limiting it to movies or series, applies right away; a newly checked one needs a fetch. Sync to pick up new or renamed services from TMDb.</p></div>
       <div class="actions"><label class="inline-select">Country <select id="region" aria-label="Country"><option>${esc(S.region || "NL")}</option></select></label>
         <button class="btn" id="check">${ICON.refresh} Sync with TMDb</button></div>
     </header>
@@ -1135,21 +1136,46 @@ async function viewServices() {
     <h2 class="section-title" style="margin-top:22px">All services</h2>
     <div class="svc-grid" id="grid"></div>`;
 
+  const SCOPES = [["both", "Both"], ["movies", "Movies"], ["series", "Series"]];
   const card = (p) => `<label class="svc"><input type="checkbox" data-name="${esc(p.name)}" ${p.selected ? "checked" : ""}>
     <span class="badge" style="background:${p.bg};color:${p.fg}">${esc(p.name)}</span></label>`;
+  // Your services: the same card plus which kind it counts for
+  const selCard = (p) => `<div class="svc svc-sel">
+    <label class="svc-main"><input type="checkbox" data-name="${esc(p.name)}" checked>
+      <span class="badge" style="background:${p.bg};color:${p.fg}">${esc(p.name)}</span></label>
+    <div class="scope" role="group" aria-label="${esc(p.name)} counts for">${SCOPES.map(([v, l]) =>
+      `<button type="button" data-scope="${v}" data-for="${esc(p.name)}" aria-pressed="${(p.scope || "both") === v}">${l}</button>`).join("")}</div>
+  </div>`;
   const render = () => {
     const q = u.q.trim().toLowerCase();
     const list = providers.filter((p) => !q || p.name.toLowerCase().includes(q));
     const sel = selected();
     $("#meta").textContent = `${sel.length} of ${providers.length} selected`;
     $("#sel-wrap").innerHTML = sel.length && !q
-      ? `<h2 class="section-title">Your services</h2><div class="svc-grid">${sel.map(card).join("")}</div>` : "";
+      ? `<h2 class="section-title">Your services</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Each one counts for movies and series. Pick Movies or Series to ignore it for the other.</p>
+        <div class="svc-grid">${sel.map(selCard).join("")}</div>` : "";
     $("#grid").innerHTML = list.filter((p) => q || !p.selected).map(card).join("") || '<p class="muted">No services match.</p>';
     setCount("services", sel.length);
   };
   render();
 
   $("#q").addEventListener("input", (e) => { u.q = e.target.value; render(); });
+  $("#view").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-scope]");
+    if (!b) return;
+    const p = providers.find((x) => x.name === b.dataset.for);
+    const before = p.scope || "both";
+    p.scope = b.dataset.scope;
+    render();
+    try {
+      await api("/api/providers/scope", { method: "PUT", body: { name: p.name, scope: p.scope } });
+      S.lib = { movies: null, series: null };
+      S.dash = null;
+      toast(p.scope === "both" ? `${p.name} counts for movies and series again.`
+        : `${p.name} now only counts for ${p.scope}. Movies and Series are updated.`, "good");
+    } catch (err) { p.scope = before; render(); toast(err.message, "bad"); }
+  });
   $("#view").addEventListener("change", async (e) => {
     const box = e.target.closest("input[data-name]");
     if (!box) return;
@@ -1158,6 +1184,8 @@ async function viewServices() {
     render();
     try {
       await api("/api/providers", { method: "PUT", body: { selected: selected().map((x) => x.name) } });
+      S.lib = { movies: null, series: null };
+      S.dash = null;
     } catch (err) { toast(err.message, "bad"); }
   });
   api("/api/regions").then(({ regions, current }) => {
