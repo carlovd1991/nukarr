@@ -3,9 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://carlovd1991.github.io/nukarr/"><img src="https://img.shields.io/badge/website-carlovd1991.github.io%2Fnukarr-f2c230?style=flat-square&labelColor=191d16" alt="Website"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f2c230?style=flat-square&labelColor=191d16" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/python-3.15-f2c230?style=flat-square&labelColor=191d16&logo=python&logoColor=white" alt="Python 3.15">
-  <img src="https://img.shields.io/badge/docker-compose-f2c230?style=flat-square&labelColor=191d16&logo=docker&logoColor=white" alt="Docker Compose">
+  <a href="https://github.com/carlovd1991/nukarr/pkgs/container/nukarr"><img src="https://img.shields.io/badge/image-ghcr.io%20%C2%B7%20amd64%20%C2%B7%20arm64-f2c230?style=flat-square&labelColor=191d16&logo=docker&logoColor=white" alt="Docker image on ghcr.io for amd64 and arm64"></a>
   <img src="https://img.shields.io/badge/works%20with-TMDb%20%C2%B7%20Radarr%20%C2%B7%20Sonarr%20%C2%B7%20Jellyfin%20%C2%B7%20Plex%20%C2%B7%20ntfy-f2c230?style=flat-square&labelColor=191d16" alt="Works with TMDb, Radarr, Sonarr, Jellyfin, Plex and ntfy">
 </p>
 
@@ -18,6 +19,8 @@ streams in your country. Everything that is also on a streaming service you pay 
 blast radius*: select it, hold the button, and Radarr/Sonarr delete it including the files. Every
 nuke is kept in a history, so you can see later whether a title is still streaming and re-add it
 with one click when it is not.
+
+See it in action on the website: **[carlovd1991.github.io/nukarr](https://carlovd1991.github.io/nukarr/)**
 
 <p align="center"><img src="docs/images/overview.png" alt="Overview: 775 GB in the blast radius, storage meter, last nuked title" width="100%"></p>
 

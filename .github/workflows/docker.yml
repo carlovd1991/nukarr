@@ -46,6 +46,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=Nukarr
+            org.opencontainers.image.url=https://carlovd1991.github.io/nukarr/
             org.opencontainers.image.description=Find what's in your library and on your streaming services, then nuke it through Radarr/Sonarr.
 
       - id: build
