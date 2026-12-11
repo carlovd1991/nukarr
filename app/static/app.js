@@ -427,7 +427,7 @@ async function startFetch(kind) {
 
 // ── Movies / Series ──────────────────────────────────────────────────────────
 const MEDIA_COLS_ALL = [
-  ["title", "Title"], ["year", "Year"], ["status", "Library"], ["size", "Size"], ["watched", "Watched"],
+  ["title", "Title"], ["year", "Year"], ["status", "Library"], ["quality", "Quality"], ["size", "Size"], ["watched", "Watched"],
   ["tmdb_id", "TMDb ID"], ["providers", "Available on"],
 ];
 // "Watched" only shows when a media server (Jellyfin / Plex) is configured
@@ -529,10 +529,10 @@ function shownMedia(kind) {
   if (u.filter === "unavailable") list = list.filter((i) => !i.providers.length);
   if (u.filter === "ignored") list = list.filter((i) => i.ignored);
   if (u.filter === "watched") list = list.filter((i) => i.providers.length && i.watched?.played);
-  if (q) list = list.filter((i) => [i.title, i.year, i.status, i.tmdb_id, i.providers.join(" ")]
+  if (q) list = list.filter((i) => [i.title, i.year, i.status, i.quality, i.tmdb_id, i.providers.join(" ")]
     .join(" ").toLowerCase().includes(q));
   const key = (i) => u.sort === "providers" ? (i.providers.join(", ") || "")
-    : u.sort === "watched" ? watchedRank(i.watched) : i[u.sort];
+    : u.sort === "watched" ? watchedRank(i.watched) : u.sort === "quality" ? (i.quality || "") : i[u.sort];
   return [...list].sort((a, b) => {
     if (u.sort === "providers" && !!a.providers.length !== !!b.providers.length) return a.providers.length ? -1 : 1;
     return (cmp(key(a), key(b)) * u.dir) || cmp(a.title, b.title);
@@ -559,11 +559,12 @@ function renderRows(kind) {
       ${titleCell(i.title, posterURL(i, isMovie ? "movie" : "series"), i.ignored ? '<span class="tag">Ignored</span>' : "")}
       <td class="num inline" data-label="Year">${esc(i.year)}</td>
       <td class="inline ${i.status === "Present" ? "state-present" : "state-monitored"}" data-label="Library">${i.status}</td>
+      <td class="inline quality" data-label="Quality">${i.quality ? esc(i.quality) : `<span class="dash" title="${"quality" in i ? "No quality profile" : `Fetch from ${isMovie ? "Radarr" : "Sonarr"} to see it`}">–</span>`}</td>
       <td class="num inline" data-label="Size">${bytes(i.size)}</td>
       ${showWatched ? `<td class="inline" data-label="Watched">${watchedCell(i.watched, S.lib[kind])}</td>` : ""}
       <td class="num inline" data-label="TMDb">${tmdbLink(i.tmdb_id, isMovie)}</td>
       <td data-label="On">${badges(i.providers, i.title)}</td>
-    </tr>`).join("") || `<tr><td colspan="${showWatched ? 8 : 7}" class="empty">No titles match.</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="${showWatched ? 9 : 8}" class="empty">No titles match.</td></tr>`;
   syncAll(kind);
   renderArmed();
 }

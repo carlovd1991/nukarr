@@ -353,6 +353,7 @@ table.list { width: 100%; border-collapse: collapse; }
 .list tbody tr.selected { background: rgba(226, 69, 47, .14); }
 .list tbody tr.ignored td:not(.check) { opacity: .55; }
 .list td.title { font-weight: 600; min-width: 200px; }
+.list td.quality { white-space: nowrap; color: var(--ink-2); }
 .list .num { color: var(--ink-2); white-space: nowrap; }
 .list .check { width: 40px; }
 .list input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--danger); cursor: pointer; }

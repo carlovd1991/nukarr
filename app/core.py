@@ -559,6 +559,11 @@ async def fetch_library(kind: str) -> None:
     cfg = load_config()
     selected = set(cfg.get("providers", []))
     job = jobs[kind]
+    service = "Radarr" if kind == "movies" else "Sonarr"
+    try:  # quality profile names by id, for the Quality column
+        profiles = {q["id"]: q.get("name") for q in await arr(cfg, service, "GET", "/api/v3/qualityprofile", timeout=15) or []}
+    except (APIError, KeyError, TypeError):
+        profiles = {}
     if kind == "movies":
         raw = await arr(cfg, "Radarr", "GET", "/api/v3/movie")
         base = [{
@@ -568,6 +573,7 @@ async def fetch_library(kind: str) -> None:
             "size": int(m.get("sizeOnDisk") or 0),
             "tmdb_id": m.get("tmdbId") or None, "tvdb_id": None,
             "poster": poster_of(m), "root": _root(m), "path": m.get("path") or None,
+            "quality": profiles.get(m.get("qualityProfileId")),
         } for m in raw or []]
     else:
         raw = await arr(cfg, "Sonarr", "GET", "/api/v3/series")
@@ -582,6 +588,7 @@ async def fetch_library(kind: str) -> None:
                 "size": int(stats.get("sizeOnDisk") or s.get("sizeOnDisk") or 0),
                 "tmdb_id": s.get("tmdbId") or None, "tvdb_id": s.get("tvdbId") or None,
                 "poster": poster_of(s), "root": _root(s), "path": s.get("path") or None,
+                "quality": profiles.get(s.get("qualityProfileId")),
             })
     job["total"] = len(base)
     sem = asyncio.Semaphore(WORKERS)
