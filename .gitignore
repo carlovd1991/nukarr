@@ -6,3 +6,7 @@ __pycache__/
 .env
 compose.yaml
 compose.override.yaml
+
+# local only: design inspiration and release notes drafts
+Grafische inspiratie/
+releases/

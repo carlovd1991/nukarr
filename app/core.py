@@ -155,6 +155,8 @@ def all_providers(cfg: dict) -> list[str]:
 # ── Files ─────────────────────────────────────────────────────────────────────
 SECRET_KEYS = ["radarr_key", "sonarr_key", "tmdb_key", "plex_token", "jellyfin_key", "ntfy_token"]
 URL_KEYS = ["radarr_url", "sonarr_url", "plex_url", "jellyfin_url"]
+THEMES = ("missile", "raketa", "daodan", "sarukh")  # first one is the default
+
 DEFAULTS: dict = {
     **{k: "" for k in URL_KEYS + SECRET_KEYS},
     "providers": [],
@@ -162,7 +164,7 @@ DEFAULTS: dict = {
     "region": "NL",        # TMDb / JustWatch country (ISO 3166-1)
     "setup_done": False,   # first-run wizard finished
     "ignored": [],
-    "ui": {"terminal_font": False},
+    "ui": {"theme": "missile"},
     "readd": {"quality_profile": "HD-1080p",  # older installs: one profile for both
               "movie_quality_profile": "", "tv_quality_profile": "",
               "movie_root": "/movies", "tv_root": "/tv", "language_profile": "English"},
@@ -206,6 +208,9 @@ def load_config() -> dict:
         for k in ("movie_quality_profile", "tv_quality_profile"):  # split per app since 2.9.0
             if not cfg["readd"].get(k):
                 cfg["readd"][k] = cfg["readd"].get("quality_profile") or ""
+        if cfg["ui"].get("theme") not in THEMES:  # unknown theme -> the default
+            cfg["ui"]["theme"] = THEMES[0]
+        cfg["ui"].pop("terminal_font", None)  # option removed in 2.10.0
         if "setup_done" not in raw:  # installs from before the wizard are already set up
             cfg["setup_done"] = bool(raw.get("radarr_url") or raw.get("sonarr_url"))
         if not cfg["auth"].get("secret"):

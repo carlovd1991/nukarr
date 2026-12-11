@@ -1,8 +1,28 @@
 # Changelog
 
+## 2.10.0 — 2026-12-11
+- **Themes**: Settings → Appearance has a theme choice, stored on the server for every device and
+  applied before the page is drawn. Four themes, each with its own colours, heading type, chart
+  colours, app icon and star:
+  - **Missile** (Western, the default): olive drab, hazard yellow and the white star.
+  - **Raketa** (Eurasian): dark grey, desert beige, the red star and hard edges.
+  - **Daodan** (Oriental): lacquer red, gold, the faceted star and cut corners.
+  - **Sarukh** (Levant): near-black, pale gold, the star within two arcs and arched tops.
+- The star sits large and faint beside the blast radius, small in the sidebar, behind the sign-in
+  panel and in the corner of the nuke dialog.
+- Headings are in capitals. Present and watched use the theme's light yellow.
+- **Disarm** is a proper button in the armed bar, so it stands out next to Nuke.
+- The terminal font option is gone.
+- Better fit on every screen: the bottom bar on phones no longer makes the page scroll sideways,
+  the time field and country dropdown stay inside their box on iPhone, lone text fields are one
+  column wide, tables fit without sideways scrolling down to tablet width, and the page is centred
+  on wide screens.
+- Browsers always load the newest app.js and app.css after an update: their address carries a
+  fingerprint of the files.
+
 ## 2.9.1 — 2026-12-10
-- Wording no longer assumes a NAS: the overview meter is now **Storage**, the column on Movies and
-  Series is **Library**, and texts and notifications speak of your library, storage or media shelf.
+- The overview meter is called **Storage** and the column on Movies and Series **Library**; texts
+  and notifications speak of your library, storage and media shelf.
 
 ## 2.9.0 — 2026-12-08
 - **Re-add with dropdowns**: quality profiles, root folders and language profiles are read from

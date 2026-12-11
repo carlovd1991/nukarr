@@ -74,7 +74,25 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
   History if Radarr/Sonarr left files in your storage.
 - **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly): new
   titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
-- **Posters** on hover, a login screen (one account), an optional terminal font.
+- **Posters** on hover and a login screen (one account).
+
+### Themes
+Four themes, each with its own colours, heading type, chart colours, app icon and star. Pick one
+in **Settings → Appearance**. The choice is stored on the server, so every device follows it, and
+it is applied before the page is drawn. Missile is the default and is used in the screenshots above.
+
+<p align="center"><img src="docs/images/themes-desktop.png" alt="The overview in the four themes: Missile, Raketa, Daodan and Sarukh" width="100%"></p>
+
+<p align="center"><img src="docs/images/themes.png" alt="The overview on a phone in the four themes" width="100%"></p>
+
+| | Missile (default) | Raketa | Daodan | Sarukh |
+|---|---|---|---|---|
+| Variant | Western | Eurasian | Oriental | Levant |
+| Colours | olive drab, hazard yellow | dark grey, desert beige | lacquer red, gold | near-black, pale gold |
+| Star | white star in a broken circle | red star with a white band | faceted red star | star within two arcs |
+| Shapes | rounded corners | hard edges | cut corners | arched tops |
+| Headings | Big Shoulders Stencil | Russo One | ZCOOL QingKe HuangYou | El Messiri |
+| Warning bar | diagonal hazard tape | red and white blocks | red and gold ribbon | gold rule with diamonds |
 
 <sub>Screenshots use demo data. What changed per version: [CHANGELOG.md](CHANGELOG.md).</sub>
 
@@ -138,6 +156,9 @@ git pull
 docker compose up -d --build
 ```
 
+The app loads its scripts and styles with a fingerprint of their contents in the address, so
+browsers pick up the new version right after an update; no hard refresh needed.
+
 ## Configuration
 
 Everything is set in the app (wizard, **Settings**, **Services**). Keys and tokens are stored in
@@ -192,7 +213,9 @@ NUKARR_DATA_DIR=./data uvicorn app.main:app --reload
 - `app/insights.py` — watched status (Jellyfin/Plex), disk space, statistics
 - `app/notify.py` — ntfy and the automatic check
 - `app/main.py` — API, login, static files
-- `app/static/` — the web app; fonts (Archivo, Big Shoulders Stencil, IBM Plex Mono) are OFL
+- `app/static/` — the web app; fonts (Archivo, Big Shoulders Stencil, Russo One, ZCOOL QingKe HuangYou, El Messiri) are OFL
+- `app/static/themes/` — the star, app icon and background patterns per theme; the theme styles
+  themselves are at the end of `app.css`, one block per `data-theme`
 
 ## License
 

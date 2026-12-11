@@ -171,12 +171,26 @@ $("#gate-form").addEventListener("submit", async (e) => {
 });
 
 // ── Shell ────────────────────────────────────────────────────────────────────
-// Terminal font: applied before paint from localStorage (index.html), kept in sync with the server setting
-function applyUI(ui) {
-  const on = !!ui?.terminal_font;
-  document.documentElement.classList.toggle("term", on);
-  try { localStorage.setItem("nukarr-term", on ? "1" : "0"); } catch { /* private mode */ }
+// Theme: applied before paint from localStorage (index.html), kept in sync with the server setting
+const THEMES = [
+  ["missile", "Missile", "Western variant: olive drab, hazard yellow and the white star."],
+  ["raketa", "Raketa", "Eurasian variant: dark grey, desert beige and the red star."],
+  ["daodan", "Daodan", "Oriental variant: lacquer red, gold and the faceted star."],
+  ["sarukh", "Sarukh", "Levant variant: near-black, pale gold and the star within two arcs."],
+];
+function applyTheme(theme) {
+  if (!THEMES.some(([id]) => id === theme)) theme = THEMES[0][0];
+  document.documentElement.dataset.theme = theme;
+  // every theme has its own app icon: sidebar, sign-in and the browser tab
+  const icon = `/themes/${theme}-icon.svg`;
+  for (const img of $$(".rail-brand img, .gate-icon")) if (!img.src.endsWith(icon)) img.src = icon;
+  const fav = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+  if (fav && !fav.href.endsWith(icon)) fav.href = icon;
+  try { localStorage.setItem("nukarr-theme", theme); } catch { /* private mode */ }
+  return theme;
 }
+function applyUI(ui) { applyTheme(ui?.theme); }
+applyTheme(document.documentElement.dataset.theme);
 
 async function startApp() {
   $("#gate").hidden = true;
@@ -186,6 +200,7 @@ async function startApp() {
   try { S.colors = await api("/api/colors"); } catch { /* badges fall back to olive */ }
   api("/api/dashboard").then((d) => {
     applyUI(d.ui);
+    S.appearance = d.ui || {};
     S.region = d.region;
     if (!d.setup_done && location.hash !== "#/setup") location.hash = "#/setup";
     setCount("history", d.history_count);
@@ -578,7 +593,7 @@ function renderArmed() {
   bar.innerHTML = `<div class="armed-inner">
     <span class="armed-count">${sel.length} armed</span>
     <span class="payload">${size ? bytes(size) + " payload" : ""}</span>
-    <button class="btn btn-quiet btn-sm" id="armed-clear">Disarm</button>
+    <button class="btn btn-sm btn-disarm" id="armed-clear">Disarm</button>
     <span class="spacer"></span>
     <button class="btn btn-sm" id="armed-ignore">${allIgnored ? "Stop ignoring" : "Ignore"}</button>
     <button class="btn btn-danger" id="armed-go">${ICON.trefoil} Nuke ${plural(sel.length, "title", "titles")}</button></div>`;
@@ -604,6 +619,7 @@ function confirmDelete(kind, sel) {
   const shown = sel.slice(0, 10).map((i) => `<li>${esc(i.title)} <span class="muted">(${esc(i.year)})</span></li>`).join("");
   const more = sel.length > 10 ? `<li class="muted">and ${sel.length - 10} more</li>` : "";
   openDialog(`
+    <div class="dialog-insignia" aria-hidden="true"></div>
     <h2>Nuke ${plural(sel.length, "title", "titles")}?</h2>
     <p class="muted">${service} wipes ${sel.length === 1 ? "it" : "them"}, files included${size ? ` (${bytes(size)})` : ""}. Every nuked title goes into History, so you can re-add it later.</p>
     <ul>${shown}${more}</ul>
@@ -948,7 +964,9 @@ function confirmReadd(e) {
 }
 
 // ── Stats ────────────────────────────────────────────────────────────────────
-const SERIES_COLORS = { movies: "#c4941a", series: "#4f97d6" }; // validated on the dark panel (CVD-safe)
+// Chart colours come from the theme (--chart-movies / --chart-series), each pair checked for colour-blind separation
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SERIES_COLORS = { get movies() { return cssVar("--chart-movies") || "#c58c12"; }, get series() { return cssVar("--chart-series") || "#4b92d4"; } };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthLabel = (m, long) => {
   const [y, mm] = m.split("-").map(Number);
@@ -962,7 +980,7 @@ function niceMax(v) {
 }
 
 function monthChart(el, months) {
-  const W = Math.max(320, el.clientWidth), H = 240, L = 36, R = 8, T = 12, B = 34;
+  const W = Math.max(240, el.clientWidth), H = 240, L = 36, R = 8, T = 12, B = 34;
   const max = niceMax(Math.max(1, ...months.map((m) => m.movies + m.series)));
   const band = (W - L - R) / months.length;
   const bw = Math.min(24, Math.max(4, band * 0.6));
@@ -1517,8 +1535,9 @@ async function viewSettings() {
         <button class="btn" type="button" id="rerun-setup">Run setup wizard</button>
       </section>
       <section class="panel panel-pad"><h2 class="section-title">Appearance</h2>
-        <label class="check-row"><input type="checkbox" id="term-font" ${s.ui?.terminal_font ? "checked" : ""}>
-          <span><b>Terminal font</b><small>Show all text in a monospace terminal font. Titles in the stencil type stay as they are. Saved right away, for every device.</small></span></label>
+        <label class="field theme-field"><span>Theme</span><select id="theme">${THEMES.map(([id, name]) =>
+          `<option value="${id}" ${id === (s.ui?.theme || THEMES[0][0]) ? "selected" : ""}>${name}</option>`).join("")}</select></label>
+        <p class="muted small" id="theme-note" style="margin:6px 0 0">${esc((THEMES.find(([id]) => id === s.ui?.theme) || THEMES[0])[2])}</p>
       </section>
       <section class="panel panel-pad"><h2 class="section-title">Account</h2>
         ${s.env_login ? `<p class="muted">Signed in as ${esc(s.username)}. The login is set in compose.yaml.</p>` : `
@@ -1546,10 +1565,13 @@ async function viewSettings() {
   };
   let lastStatus = s.schedule;
   $("#rerun-setup").addEventListener("click", () => { S.wizard = { step: 0 }; location.hash = "#/setup"; });
-  $("#term-font").addEventListener("change", async (e) => {
-    const ui = { terminal_font: e.currentTarget.checked };
+  S.appearance = { ...s.ui };
+  $("#theme").addEventListener("change", async (e) => {
+    const ui = { ...S.appearance, theme: e.currentTarget.value };
+    $("#theme-note").textContent = THEMES.find(([id]) => id === ui.theme)[2];
     applyUI(ui);
-    try { await api("/api/settings", { method: "PUT", body: { ui } }); }
+    S.appearance = ui;
+    try { await api("/api/settings", { method: "PUT", body: { ui: { theme: ui.theme } } }); }
     catch (err) { toast(err.message, "bad"); }
   });
   $("#add-plex")?.addEventListener("click", (e) => {

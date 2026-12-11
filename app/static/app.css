@@ -25,6 +25,19 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
 
+@font-face {
+  font-family: "Russo One"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/russo-one-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "ZCOOL QingKe HuangYou"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/zcool-qingke-huangyou-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "El Messiri"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/fonts/el-messiri-latin-700-normal.woff2") format("woff2");
+}
+
 :root {
   --bg: #252a21;        /* olive drab */
   --panel: #2e3429;     /* instrument case */
@@ -39,54 +52,19 @@
   --signal: #f2c230;    /* hazard yellow */
   --signal-ink: #1b1a10;
   --danger: #e2452f;    /* launch red */
-  --ok: #8fcb66;
+  --ok: #e6cf6a;        /* present, watched */
   --focus: #8fc2ff;
   --radius: 6px;
   --radius-sm: 4px;
+  --display: "Stencil";      /* heading type, per theme */
+  --display-weight: 800;
+  --chart-movies: #c58c12;   /* Stats colours, per theme (checked for colour-blind separation) */
+  --chart-series: #4b92d4;
+  --hbar: #c58c12;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 400; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 400; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 500; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 500; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 600; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-ext-600-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 600; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 700; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-ext-700-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: "Plex Mono"; font-style: normal; font-weight: 700; font-display: swap;
-  src: url("/fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
 
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body {
@@ -99,18 +77,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Terminal font (Settings → Appearance). The stencil type keeps its own font. */
-html.term body { font-family: "Plex Mono", ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; letter-spacing: -.01em; }
-html.term .rail-link, html.term .chip, html.term .btn, html.term .badge { letter-spacing: -.02em; }
-html.term .badge { font-size: 11.5px; }
-html.term .hold, html.term .last-title { font-stretch: normal; }
-html.term .list th button, html.term .list th { letter-spacing: -.02em; }
-html.term .dl { font-size: 13.5px; gap: 10px 12px; }
-html.term .dl dd { white-space: nowrap; }
 @media (max-width: 860px) {
   .stepper li:not(.on) button { font-size: 0; gap: 0; padding: 4px; }
   .stepper li:not(.on) .n { font-size: 12px; }
-  html.term .rail-link { font-size: 10px; letter-spacing: -.05em; }
 }
 [hidden] { display: none !important; }
 a { color: inherit; }
@@ -119,8 +88,8 @@ button, input, select { font: inherit; color: inherit; }
 
 h1, h2, h3 { margin: 0; line-height: 1.05; }
 .wordmark, .page-title, .hero-figure, .stencil {
-  font-family: "Stencil", "Archivo", sans-serif;
-  font-weight: 800;
+  font-family: var(--display), "Archivo", sans-serif;
+  font-weight: var(--display-weight);
   letter-spacing: .01em;
 }
 
@@ -182,7 +151,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
 }
 .rail-brand {
   display: flex; align-items: center; gap: 10px; padding: 4px 8px;
-  text-decoration: none; font-family: "Stencil", sans-serif; font-weight: 800; font-size: 30px;
+  text-decoration: none; font-family: var(--display), sans-serif; font-weight: var(--display-weight); font-size: 30px;
 }
 .rail-brand img { border-radius: 9px; }
 .rail-links { display: grid; gap: 2px; }
@@ -285,7 +254,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
 .tile > span { color: var(--ink-2); font-size: 13px; font-weight: 600; }
-.tile > b { font-family: "Stencil", sans-serif; font-size: 40px; line-height: 1.05; letter-spacing: .01em; }
+.tile > b { font-family: var(--display), sans-serif; font-weight: var(--display-weight); font-size: 40px; line-height: 1.05; letter-spacing: .01em; }
 .tile > small { color: var(--ink-3); font-size: 12.5px; }
 .chart-panel { margin-bottom: 16px; }
 .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -310,7 +279,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
 .hbar { display: contents; }
 .hbar-label { white-space: nowrap; font-size: 13.5px; }
 .hbar-track { display: flex; align-items: center; gap: 8px; }
-.hbar-fill { display: block; height: 14px; background: #c4941a; border-radius: 0 4px 4px 0; }
+.hbar-fill { display: block; height: 14px; background: var(--hbar); border-radius: 0 4px 4px 0; }
 .hbar-track b { font-size: 13px; }
 .biggest { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .biggest li { padding-left: 4px; }
@@ -432,10 +401,13 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
   background: repeating-linear-gradient(-45deg, var(--signal) 0 14px, #121410 14px 28px);
 }
 .armed-inner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.armed-count { font-family: "Stencil", sans-serif; font-weight: 800; font-size: 26px; line-height: 1; }
+.armed-count { font-family: var(--display), sans-serif; font-weight: var(--display-weight); font-size: 26px; line-height: 1; }
 .armed .payload { color: var(--silo-ink-2); }
 .armed .btn-quiet { color: var(--silo-ink-2); }
 .armed .btn-quiet:hover { background: rgba(255,255,255,.06); color: var(--silo-ink); }
+/* Disarm: an outlined button in the accent colour, so it is easy to find next to Nuke */
+.armed .btn-disarm { background: transparent; border-color: var(--signal); color: var(--signal); }
+.armed .btn-disarm:hover { background: var(--signal); color: var(--signal-ink); }
 .armed .spacer { flex: 1; }
 
 /* Hold to nuke */
@@ -504,7 +476,7 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
 }
 .dialog::backdrop { background: rgba(8, 10, 6, .65); }
 .dialog-body { padding: 22px; display: grid; gap: 14px; }
-.dialog h2 { font-family: "Stencil", sans-serif; font-size: 34px; font-weight: 800; }
+.dialog h2 { font-family: var(--display), sans-serif; font-size: 34px; font-weight: var(--display-weight); }
 .dialog ul { margin: 0; padding-left: 18px; max-height: 240px; overflow: auto; }
 .dialog .dl { background: var(--silo); padding: 14px; border-radius: var(--radius-sm); grid-template-columns: auto 1fr; }
 .dialog .dl dd { text-align: left; }
@@ -560,3 +532,195 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
 .fieldset > .sub-title { margin: 6px 0 -6px; }
 .fieldset > .sub-title:first-child { margin-top: 0; }
 .readd-pick { margin: 14px 0 6px; }
+
+/* ── Themes ───────────────────────────────────────────────────────────
+   Four variants. Each is a data-theme value on <html>; the colours, heading type and chart
+   colours are custom properties, the rest are small overrides per theme. Missile (Western)
+   is the default and uses the values in :root. */
+
+/* Headings in capitals, in every theme */
+.page-title, .section-title, .sub-title, .wordmark, .rail-brand span, .dialog h2 { text-transform: uppercase; }
+.section-title, .sub-title { letter-spacing: .04em; }
+
+/* The insignia: on the overview, in the sidebar, behind sign-in and on the nuke dialog */
+:root { --insignia: url("/themes/missile-star.svg"); --insignia-hero: .3; }
+.dialog-insignia { display: none; }
+.hero { isolation: isolate; }
+.hero::after, .rail-foot::before, .gate::before, .dialog-insignia {
+  content: ""; pointer-events: none; background: var(--insignia) center / contain no-repeat;
+}
+.hero::after { position: absolute; z-index: -1; right: -10px; top: -6px; width: 380px; height: 380px; opacity: var(--insignia-hero); }
+.rail-foot::before { display: block; width: 92px; height: 92px; margin: 0 0 18px 10px; opacity: .85; }
+.gate { position: relative; isolation: isolate; overflow: hidden; }
+.gate::before {
+  position: absolute; z-index: -1; left: 50%; top: 42%; width: min(720px, 140vw); aspect-ratio: 1;
+  transform: translate(-50%, -50%); opacity: .2;
+}
+.dialog:has(.dialog-insignia) { overflow: hidden; }
+.dialog-body:has(.dialog-insignia) { position: relative; }
+.dialog-body:has(.dialog-insignia) > h2 { position: relative; }
+.dialog-insignia { display: block; position: absolute; right: -26px; top: -26px; width: 120px; height: 120px; opacity: .9; }
+@media (max-width: 760px) {
+  .hero::after { width: 150px; height: 150px; right: -18px; top: -4px; opacity: .18; }
+}
+@media (forced-colors: active) {
+  .hero::after, .rail-foot::before, .gate::before, .dialog-insignia { display: none !important; }
+}
+.theme-field select { max-width: 280px; }
+
+/* ── Raketa · Eurasian variant: dark grey, desert beige, red star, hard edges ── */
+html[data-theme="raketa"] {
+  --bg: #232528; --panel: #2c2f33; --panel-2: #363a3f; --line: #474c53;
+  --ink: #ebe8e1; --ink-2: #b4b1a9; --ink-3: #8b8a88;
+  --silo: #17181a; --silo-ink: #d9d6cf; --silo-ink-2: #8e8c88;
+  --signal: #d4c29a; --signal-ink: #1a1710; --danger: #c8102e; --ok: #d6a63c;
+  --radius: 2px; --radius-sm: 1px;
+  --display: "Russo One"; --display-weight: 400;
+  --chart-movies: #dc3f49; --chart-series: #bf962a; --hbar: #dc3f49;
+  --insignia: url("/themes/raketa-star.svg"); --insignia-hero: .32;
+}
+html[data-theme="raketa"] .page-title { font-size: clamp(34px, 4.8vw, 52px); }
+html[data-theme="raketa"] .hero-figure { font-size: clamp(76px, 13vw, 160px); line-height: .9; }
+html[data-theme="raketa"] .hero-figure small { font-size: .38em; }
+html[data-theme="raketa"] .rail-brand { font-size: 25px; }
+html[data-theme="raketa"] .gate-panel .wordmark { font-size: 46px; }
+html[data-theme="raketa"] .dialog h2 { font-size: 28px; }
+html[data-theme="raketa"] .tile > b { font-size: 34px; }
+html[data-theme="raketa"] .armed-count { font-size: 22px; }
+html[data-theme="raketa"] :is(.panel, .tile, .dialog, .gate-panel, .btn, .svc, .hold, .toast, input, select, .rail-link, .badge, .chip, .count, .progress-bar, .stepper button, .rail-brand img) { border-radius: 2px; }
+html[data-theme="raketa"] .rail-link[aria-current="page"] { background: rgba(212, 194, 154, .10); color: var(--signal); box-shadow: inset 4px 0 0 var(--danger); border-radius: 0; }
+html[data-theme="raketa"] .hero::before {
+  left: -260px; top: -300px; width: 900px; height: 900px;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(212, 194, 154, .028) 0 2deg, transparent 2deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 62%); mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+}
+html[data-theme="raketa"] .gate {
+  background: repeating-conic-gradient(from 0deg at 50% 42%, rgba(212, 194, 154, .022) 0 2deg, transparent 2deg 15deg),
+              radial-gradient(circle at 50% 42%, #33363b 0, var(--silo) 72%);
+}
+html[data-theme="raketa"] .armed::before { height: 7px; background: repeating-linear-gradient(90deg, var(--danger) 0 22px, #ebe8e1 22px 44px); }
+html[data-theme="raketa"] .m-blast { background: repeating-linear-gradient(90deg, var(--signal) 0 5px, #a8946a 5px 8px); }
+html[data-theme="raketa"] .hold::before { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .32) 0 8px, transparent 8px 16px); }
+html[data-theme="raketa"] .list tbody tr.selected { background: rgba(200, 16, 46, .17); }
+html[data-theme="raketa"] .hbar-fill { border-radius: 0; }
+html[data-theme="raketa"] .svc:has(input:checked) { box-shadow: inset 3px 0 0 var(--danger); }
+
+/* ── Daodan · Oriental variant: lacquer red-brown, yellow gold, cut corners ── */
+html[data-theme="daodan"] {
+  --bg: #211816; --panel: #2b201d; --panel-2: #362925; --line: #4d3a34;
+  --ink: #f1e6cf; --ink-2: #bfae94; --ink-3: #8f7f6c;
+  --silo: #170f0d; --silo-ink: #e6dac2; --silo-ink-2: #95856f;
+  --signal: #ebc03a; --signal-ink: #1f1408; --danger: #e8431f; --ok: #f3db8a;
+  --radius: 0; --radius-sm: 0;
+  --display: "ZCOOL QingKe HuangYou"; --display-weight: 400;
+  --chart-movies: #e0533a; --chart-series: #3aa68a; --hbar: #e0533a;
+  --insignia: url("/themes/daodan-star.svg"); --insignia-hero: .28;
+}
+html[data-theme="daodan"] .page-title { font-size: clamp(40px, 5.6vw, 62px); }
+html[data-theme="daodan"] .hero-figure { font-size: clamp(90px, 15vw, 196px); line-height: .85; }
+html[data-theme="daodan"] .rail-brand { font-size: 30px; }
+html[data-theme="daodan"] .gate-panel .wordmark { font-size: 56px; }
+html[data-theme="daodan"] .dialog h2 { font-size: 36px; }
+html[data-theme="daodan"] .tile > b { font-size: 42px; }
+html[data-theme="daodan"] .armed-count { font-size: 28px; }
+html[data-theme="daodan"] :is(.btn, .hold, .chip, .badge, .count, .rail-link[aria-current="page"]) {
+  border-radius: 0; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+html[data-theme="daodan"] :is(.panel, .tile, .dialog, .gate-panel, .svc, input, select, .toast) { border-radius: 0; }
+html[data-theme="daodan"] :is(.panel, .tile, .gate-panel, .dialog) { box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px rgba(235, 192, 58, .18); }
+html[data-theme="daodan"] .rail-link[aria-current="page"] { background: #b51f17; color: var(--signal); }
+html[data-theme="daodan"] .rail-link[aria-current="page"] .count { background: rgba(0, 0, 0, .25); color: var(--signal); }
+html[data-theme="daodan"] .hero::before {
+  left: -110px; top: -150px; width: 600px; height: 600px; background: url("/themes/daodan-squares.svg") center / contain no-repeat;
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+}
+html[data-theme="daodan"] .gate { background: url("/themes/daodan-squares-faint.svg") 50% 42% / 900px no-repeat, radial-gradient(circle at 50% 42%, #33241f 0, var(--silo) 72%); }
+html[data-theme="daodan"] .armed::before { height: 7px; background: repeating-linear-gradient(115deg, #b51f17 0 46px, var(--signal) 46px 52px); }
+html[data-theme="daodan"] .m-blast { background: repeating-linear-gradient(0deg, var(--signal) 0 3px, #b08d24 3px 5px); }
+html[data-theme="daodan"] .hold::before { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .3) 0 4px, transparent 4px 8px); }
+html[data-theme="daodan"] .list tbody tr.selected { background: rgba(232, 67, 31, .15); }
+html[data-theme="daodan"] .hbar-fill { border-radius: 0; }
+html[data-theme="daodan"] .svc:has(input:checked) { box-shadow: inset 3px 0 0 #b51f17; }
+
+/* ── Sarukh · Levant variant: near-black, pale gold and white, arched tops, star within two arcs ── */
+html[data-theme="sarukh"] {
+  --bg: #151515; --panel: #1d1d1d; --panel-2: #272727; --line: #393836;
+  --ink: #efece4; --ink-2: #b0ada3; --ink-3: #85837b;
+  --silo: #0e0e0e; --silo-ink: #dedad0; --silo-ink-2: #8c8a82;
+  --signal: #d6c38f; --signal-ink: #141414; --danger: #c8323a; --ok: #eee4c6;
+  --radius: 0; --radius-sm: 0;
+  --display: "El Messiri"; --display-weight: 700;
+  --chart-movies: #c4952a; --chart-series: #d0474f; --hbar: #c4952a;
+  --insignia: url("/themes/sarukh-star.svg"); --insignia-hero: .26;
+}
+html[data-theme="sarukh"] :is(.wordmark, .page-title, .dialog h2) { letter-spacing: .02em; }
+html[data-theme="sarukh"] .page-title { font-size: clamp(34px, 4.8vw, 52px); }
+html[data-theme="sarukh"] .hero-figure { font-size: clamp(80px, 13vw, 168px); line-height: .9; }
+html[data-theme="sarukh"] .rail-brand { font-size: 26px; }
+html[data-theme="sarukh"] .gate-panel .wordmark { font-size: 48px; }
+html[data-theme="sarukh"] .dialog h2 { font-size: 30px; }
+html[data-theme="sarukh"] .tile > b { font-size: 36px; }
+html[data-theme="sarukh"] .armed-count { font-size: 24px; }
+html[data-theme="sarukh"] :is(.btn, .hold, .chip, .rail-link[aria-current="page"]) { border-radius: 12px 12px 2px 2px; }
+html[data-theme="sarukh"] :is(.badge, input, select) { border-radius: 3px; }
+html[data-theme="sarukh"] :is(.panel, .tile, .dialog, .gate-panel, .svc, .toast) { border-radius: 0; border-top: 2px solid rgba(214, 195, 143, .5); }
+html[data-theme="sarukh"] .rail-link[aria-current="page"] { background: transparent; color: var(--signal); box-shadow: inset 0 0 0 1px var(--signal); }
+html[data-theme="sarukh"] .rail-link[aria-current="page"] .count { background: rgba(214, 195, 143, .18); color: var(--signal); }
+html[data-theme="sarukh"] .hero::before {
+  left: -120px; top: -160px; width: 640px; height: 640px; background: url("/themes/sarukh-lattice.svg") 0 0 / 64px 64px;
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+}
+html[data-theme="sarukh"] .gate { background: url("/themes/sarukh-lattice-faint.svg") 0 0 / 64px 64px, radial-gradient(circle at 50% 42%, #262725 0, var(--silo) 72%); }
+html[data-theme="sarukh"] .armed::before { height: 9px; background: url("/themes/sarukh-rule.svg") 0 0 / 56px 9px repeat-x; }
+html[data-theme="sarukh"] .m-blast { background: repeating-linear-gradient(90deg, var(--signal) 0 6px, #a89870 6px 8px); }
+html[data-theme="sarukh"] .hold::before { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .3) 0 6px, transparent 6px 12px); }
+html[data-theme="sarukh"] .list tbody tr.selected { background: rgba(200, 50, 58, .15); }
+html[data-theme="sarukh"] .hbar-fill { border-radius: 0 3px 3px 0; }
+html[data-theme="sarukh"] .svc:has(input:checked) { border-color: var(--signal); box-shadow: inset 3px 0 0 var(--signal); }
+html[data-theme="sarukh"] .search input { padding-left: 36px; }
+
+@media (max-width: 860px) {
+  html[data-theme="raketa"] .rail-link[aria-current="page"] { box-shadow: inset 0 3px 0 var(--danger); }
+}
+
+/* ── Fit & alignment (2.10.0) ─────────────────────────────────────── */
+.shell { overflow-x: clip; }
+.view { width: 100%; max-width: 1280px; margin-inline: auto; }
+/* A lone wide text field stays as wide as one column of the grid */
+@media (min-width: 861px) {
+  .fieldset > .field.wide > input:not([type="checkbox"]) { max-width: calc(50% - 7px); }
+}
+select { max-width: 100%; text-overflow: ellipsis; }
+.inline-select { max-width: 100%; flex-wrap: wrap; }
+.inline-select select { min-width: 0; max-width: 100%; }
+/* iOS draws date/time inputs wider than their box and centres the value */
+input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; text-align: left; }
+input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+/* Tables between phone and wide desktop: tighter cells so nothing has to scroll sideways */
+@media (min-width: 861px) and (max-width: 1360px) {
+  .list th, .list td { padding: 9px 8px; }
+  .list th { white-space: normal; }
+  .list td.title { min-width: 9ch; }
+  .list td.num { white-space: normal; }
+  .list .badges, .list td .badge { white-space: nowrap; }
+}
+@media (max-width: 860px) {
+  .rail-links { grid-auto-columns: minmax(0, 1fr); }
+  .rail-link { min-width: 0; }
+  .rail-link > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 861px) and (max-width: 1100px) {
+  .list th, .list td { padding: 8px 6px; }
+}
+@media (max-width: 860px) { .search { max-width: none; flex-basis: 100%; } }
+@media (max-width: 860px) {
+  html, body { overflow-x: clip; }
+  .rail { max-width: 100vw; overflow: hidden; }
+  .view, .settings, .panel, .services, .actions { max-width: 100%; }
+  .inline-select { display: flex; width: 100%; }
+  .inline-select select { flex: 1 1 auto; }
+}
+.chart svg { max-width: 100%; height: auto; }
+@media (max-width: 860px) {
+  .dl dd { min-width: 0; overflow-wrap: anywhere; }
+}

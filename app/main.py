@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import core, insights, notify
@@ -21,7 +21,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.9.1")
+VERSION = os.environ.get("NUKARR_VERSION", "2.10.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -512,8 +512,10 @@ def _merged_settings(body: dict) -> dict:
         cfg["region"] = str(body["region"]).upper()
     if "setup_done" in body:
         cfg["setup_done"] = bool(body["setup_done"])
-    if isinstance(body.get("ui"), dict) and "terminal_font" in body["ui"]:
-        cfg["ui"] = {**cfg["ui"], "terminal_font": bool(body["ui"]["terminal_font"])}
+    if isinstance(body.get("ui"), dict):
+        ui = body["ui"]
+        if ui.get("theme") in core.THEMES:
+            cfg["ui"] = {**cfg["ui"], "theme": ui["theme"]}
     if isinstance(body.get("ntfy"), dict):
         cfg["ntfy"] = notify.clean(body["ntfy"], notify.settings(cfg))
     return cfg
@@ -588,9 +590,27 @@ async def server_refresh(name: str):
 
 
 # ── Frontend ──────────────────────────────────────────────────────────────────
+def _asset_tag() -> str:
+    """Changes whenever the frontend files change, so browsers never keep an old app.js or app.css."""
+    h = hashlib.sha1()
+    names = ["app.js", "app.css", "icon.svg", "manifest.json"]
+    names += sorted(f"themes/{p.name}" for p in (STATIC_DIR / "themes").glob("*.svg"))
+    for name in names:
+        try:
+            h.update((STATIC_DIR / name).read_bytes())
+        except OSError:
+            pass
+    return h.hexdigest()[:10]
+
+
+ASSET_TAG = _asset_tag()
+
+
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r"\?v=[\w.\-]+", f"?v={ASSET_TAG}", html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/", StaticFiles(directory=STATIC_DIR), name="static")
