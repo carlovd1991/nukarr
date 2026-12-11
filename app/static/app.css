@@ -627,7 +627,6 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
 @media (forced-colors: active) {
   .hero::after, .rail-foot::before, .gate::before, .dialog-insignia { display: none !important; }
 }
-.theme-field select { max-width: 280px; }
 
 /* ── Raketa · Eurasian variant: dark grey, desert beige, red star, hard edges ── */
 html[data-theme="raketa"] {

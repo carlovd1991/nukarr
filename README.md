@@ -93,7 +93,7 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
 
 ### Themes
 Four themes, each with its own colours, heading type, chart colours, app icon and star. Pick one
-in **Settings → Appearance**. The choice is stored on the server, so every device follows it, and
+in **Settings → Theme**. The choice is stored on the server, so every device follows it, and
 it is applied before the page is drawn. Missile is the default and is used in the screenshots above.
 
 <p align="center"><img src="docs/images/themes-desktop.png" alt="The overview in the four themes: Missile, Raketa, Daodan and Sarukh" width="100%"></p>

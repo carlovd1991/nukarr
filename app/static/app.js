@@ -1498,7 +1498,7 @@ async function viewSetup() {
 
   let body = "", test = "";
   if (step.id === "theme") {
-    body = `<p>Pick a look. It changes right away, and you can switch any time under Settings → Appearance.</p>
+    body = `<p>Pick a look. It changes right away, and you can switch any time under Settings → Theme.</p>
       <div class="theme-cards" role="radiogroup" aria-label="Theme">${themeCards(document.documentElement.dataset.theme || s.ui?.theme)}</div>`;
   } else if (step.id === "tmdb") {
     body = `<p>Nukarr asks <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDb</a> where each of your titles streams.
@@ -1839,10 +1839,9 @@ async function viewSettings() {
         <p class="muted small" style="margin:-4px 0 12px">Walk through TMDb, country, servers, re-add options, notifications and the automatic check again. Your current settings are filled in.</p>
         <button class="btn" type="button" id="rerun-setup">Run setup wizard</button>
       </section>
-      <section class="panel panel-pad"><h2 class="section-title">Appearance</h2>
-        <label class="field theme-field"><span>Theme</span><select id="theme">${THEMES.map(([id, name]) =>
-          `<option value="${id}" ${id === (s.ui?.theme || THEMES[0][0]) ? "selected" : ""}>${name}</option>`).join("")}</select></label>
-        <p class="muted small" id="theme-note" style="margin:6px 0 0">${esc((THEMES.find(([id]) => id === s.ui?.theme) || THEMES[0])[2])}</p>
+      <section class="panel panel-pad"><h2 class="section-title">Theme</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Changes right away, on every device you use.</p>
+        <div class="theme-cards" role="radiogroup" aria-label="Theme">${themeCards(s.ui?.theme || THEMES[0][0])}</div>
       </section>
       <section class="panel panel-pad"><h2 class="section-title">Account</h2>
         ${s.env_login ? `<p class="muted">Signed in as ${esc(s.username)}. The login is set in compose.yaml.</p>` : `
@@ -1873,14 +1872,13 @@ async function viewSettings() {
   guardSecrets();
   $("#rerun-setup").addEventListener("click", () => { S.wizard = { step: 0 }; location.hash = "#/setup"; });
   S.appearance = { ...s.ui };
-  $("#theme").addEventListener("change", async (e) => {
+  $$(".settings [name='ui.theme']").forEach((r) => r.addEventListener("change", async (e) => {
     const ui = { ...S.appearance, theme: e.currentTarget.value };
-    $("#theme-note").textContent = THEMES.find(([id]) => id === ui.theme)[2];
     applyUI(ui);
     S.appearance = ui;
     try { await api("/api/settings", { method: "PUT", body: { ui: { theme: ui.theme } } }); }
     catch (err) { toast(err.message, "bad"); }
-  });
+  }));
   $("#add-plex")?.addEventListener("click", (e) => {
     e.currentTarget.parentElement.remove();
     $("#plex-sec").hidden = false;
