@@ -36,6 +36,10 @@ click does nothing.
 
 <p align="center"><img src="docs/images/hold.png" alt="Nuke dialog with the T-minus countdown" width="100%"></p>
 
+Hold on, and it goes off. Radarr/Sonarr delete the titles and they move to History.
+
+<p align="center"><img src="docs/images/blast.jpg" alt="The blast flash and shockwave over the movies list after a nuke" width="100%"></p>
+
 ### History and re-add
 Everything you nuked, where it streamed then and where it streams now. Titles that left your
 services can be **re-added**: pick the quality profile and root folder from the lists in your
