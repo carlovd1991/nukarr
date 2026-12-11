@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.12.0 — 2026-12-11
+- **Security**: saved keys and tokens stay with their own server. When the Radarr, Sonarr,
+  Jellyfin, Plex or ntfy address points to another host, the saved key has to be typed again;
+  saving, testing and the re-add lists refuse to send it there. The form clears the key field as
+  soon as the address changes host, and puts it back when you change it back.
+- **Security**: creating the account needs a one-time setup code, printed in the container log
+  (`docker logs nukarr`) on every start until an account exists. Wrong codes count towards the
+  login limit. Not needed when `NUKARR_USERNAME`/`NUKARR_PASSWORD` are set.
+- Thanks to [@mrcspyhooma](https://github.com/mrcspyhooma) for reporting both.
+
 ## 2.11.1 — 2026-12-11
 - Docker shows the right version in Settings (the Dockerfile no longer sets its own).
 - README: Compose is optional, with the plain `docker run` commands, and a note to create `data/`

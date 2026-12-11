@@ -10,6 +10,7 @@ import re
 import secrets
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -21,7 +22,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.11.1")
+VERSION = os.environ.get("NUKARR_VERSION", "2.12.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -32,8 +33,27 @@ SECRET_MASK = "••••••••"
 _failed_logins: list[float] = []
 
 
+_setup_code = ""  # one-time code for creating the account, printed to the container log
+
+
+def _setup_needed() -> bool:
+    user, stored = _credentials()
+    return not (user and stored)
+
+
+def _announce_setup_code() -> None:
+    global _setup_code
+    if not _setup_needed():
+        return
+    _setup_code = "-".join(secrets.token_hex(2).upper() for _ in range(3))
+    bar = "=" * 60
+    print(f"{bar}\n  Nukarr has no account yet. Setup code: {_setup_code}\n"
+          f"  Type it on the first screen to create the login.\n{bar}", flush=True)
+
+
 @app.on_event("startup")
 async def _background():
+    _announce_setup_code()
     core.refresh_logo_colors_soon()
     task = asyncio.create_task(notify.scheduler())
     core._tasks.add(task)
@@ -147,9 +167,19 @@ def auth_status(request: Request):
 
 @app.post("/api/auth/setup")
 def auth_setup(request: Request, body: dict = Body(...)):
-    user, stored = _credentials()
-    if user and stored:
+    global _setup_code
+    if not _setup_needed():
         raise HTTPException(409, "An account already exists. Sign in instead.")
+    now = time.time()
+    _failed_logins[:] = [t for t in _failed_logins if now - t < 600]
+    if len(_failed_logins) >= 10:
+        raise HTTPException(429, "Too many attempts. Try again in 10 minutes.")
+    code = re.sub(r"[^0-9A-F]", "", str(body.get("code") or "").upper())
+    if not _setup_code:
+        _announce_setup_code()
+    if not hmac.compare_digest(code, _setup_code.replace("-", "")):
+        _failed_logins.append(now)
+        raise HTTPException(403, "Wrong setup code. It's in the container log: docker logs nukarr")
     username = (body.get("username") or "").strip()
     pw = body.get("password") or ""
     if not username or len(pw) < 8:
@@ -157,6 +187,7 @@ def auth_setup(request: Request, body: dict = Body(...)):
     cfg = load_config()
     cfg["auth"]["username"], cfg["auth"]["password_hash"] = username, _hash_pw(pw)
     save_config(cfg)
+    _setup_code = ""
     resp = JSONResponse({"ok": True})
     _set_cookie(resp, request, username)
     return resp
@@ -496,8 +527,28 @@ def get_settings():
     return out
 
 
+SECRET_FOR_URL = {"radarr_url": ("radarr_key", "Radarr API key"), "sonarr_url": ("sonarr_key", "Sonarr API key"),
+                  "jellyfin_url": ("jellyfin_key", "Jellyfin API key"), "plex_url": ("plex_token", "Plex token")}
+
+
+def _server(url: str) -> str:
+    """Host and port of a URL: the part a saved key belongs to."""
+    try:
+        u = urlsplit(url if "://" in url else "http://" + url)
+        return f"{(u.hostname or '').lower()}:{u.port or ''}"
+    except ValueError:
+        return url
+
+
+def _keep_secret(old_url: str, new_url: str, secret: str, label: str) -> None:
+    """A saved key only goes to the server it was saved for: a new server needs it typed again."""
+    if secret and new_url and _server(new_url) != _server(old_url):
+        raise HTTPException(400, f"The address points to another server: type the {label} again.")
+
+
 def _merged_settings(body: dict) -> dict:
     cfg = load_config()
+    old = {**cfg, "ntfy_url": notify.settings(cfg)["url"]}
     for k in URL_KEYS:
         if k in body:
             cfg[k] = str(body[k] or "").strip()
@@ -521,6 +572,12 @@ def _merged_settings(body: dict) -> dict:
             cfg["ntfy"] = notify.clean(body["ntfy"], notify.settings(cfg))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
+    # Saved keys that were not typed again (the form sends the mask) stay with their own server
+    for url_key, (key, label) in SECRET_FOR_URL.items():
+        if body.get(key) in (None, SECRET_MASK):
+            _keep_secret(old.get(url_key, ""), cfg[url_key], old.get(key, ""), label)
+    if body.get("ntfy_token") in (None, SECRET_MASK):
+        _keep_secret(old["ntfy_url"], notify.settings(cfg)["url"], old.get("ntfy_token", ""), "ntfy access token")
     return cfg
 
 

@@ -124,7 +124,9 @@ If your own user ID isn't 1000 (`id -u`), give the folder to the container user:
 
 `compose.yaml` is your own copy and is ignored by git, so `git pull` never overwrites it.
 
-Open `http://<your-server>:8000`. The first visitor creates the login (username and password).
+Open `http://<your-server>:8000` and create the login (username and password). The first screen asks
+for a one-time **setup code**: Nukarr prints it in the container log (`docker logs nukarr`), so only
+someone with access to the server can claim the app.
 The setup wizard then walks you through the rest.
 
 Settings and history are stored in `./data` (mounted at `/data`). Set your time zone with `TZ` in
@@ -237,6 +239,10 @@ Want it anyway? Feel free to fork Nukarr and build it yourself.
 ## Security
 
 - One account; the password is stored as a scrypt hash, sessions are signed cookies (90 days).
+- Creating that account needs a one-time setup code from the container log, unless the login is
+  set with `NUKARR_USERNAME`/`NUKARR_PASSWORD`.
+- Saved keys and tokens only go to the server they were saved for. Point an address at another
+  host and the key has to be typed again; the server refuses to send the saved one there.
 - At most 10 failed logins per 10 minutes.
 - Nuking needs a deliberate 1.5-second hold; clearing the history needs a fresh backup and two
   confirmations, and the server refuses to clear without that backup.

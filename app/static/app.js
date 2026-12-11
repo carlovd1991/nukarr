@@ -141,14 +141,16 @@ function showGate(setup = false) {
   $("#armed")?.remove();
   $("#gate").hidden = false;
   $("#gate-intro").textContent = setup
-    ? "Set up launch authorisation. Only this username and password can open Nukarr."
+    ? "Set up launch authorisation. Type the setup code from the container log, then choose the only username and password that can open Nukarr."
     : "Authorised personnel only. Sign in to reach the launch controls.";
   $("#gate-submit").textContent = setup ? "Create account" : "Sign in";
+  $("#gate-code").hidden = !setup;
+  $("#gate-form [name=code]").required = setup;
   const pw = $("#gate-form [name=password]");
   pw.autocomplete = setup ? "new-password" : "current-password";
   pw.minLength = setup ? 8 : 0;
   $("#gate-error").textContent = "";
-  $("#gate-form [name=username]").focus();
+  $(setup ? "#gate-form [name=code]" : "#gate-form [name=username]").focus();
 }
 
 $("#gate-form").addEventListener("submit", async (e) => {
@@ -158,7 +160,7 @@ $("#gate-form").addEventListener("submit", async (e) => {
   btn.disabled = true;
   try {
     await api(gateMode === "setup" ? "/api/auth/setup" : "/api/auth/login", {
-      method: "POST", body: { username: f.get("username"), password: f.get("password") },
+      method: "POST", body: { username: f.get("username"), password: f.get("password"), code: f.get("code") },
     });
     e.target.reset();
     $("#gate").hidden = true;
@@ -1532,6 +1534,7 @@ async function viewSetup() {
   $("#wz-fetch")?.addEventListener("click", () => finish(true));
 
   // ── step specifics
+  guardSecrets();
   if (step.id === "tmdb") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["TMDb"]));
   if (step.id === "arr") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["Radarr", "Sonarr"]));
   if (step.id === "media") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["Jellyfin", "Plex"]));
@@ -1650,6 +1653,27 @@ async function viewSetup() {
   }
 }
 
+// A saved key only goes to the server it was saved for. When an address points somewhere else,
+// the masked key is cleared so it has to be typed again (the server refuses it otherwise).
+const SECRET_MASK = "••••••••";
+const SECRET_FOR_URL = { radarr_url: "radarr_key", sonarr_url: "sonarr_key", jellyfin_url: "jellyfin_key", plex_url: "plex_token", "ntfy.url": "ntfy_token" };
+function serverOf(url) {
+  try { const u = new URL(url.includes("://") ? url : `http://${url}`); return `${u.hostname.toLowerCase()}:${u.port}`; }
+  catch { return url; }
+}
+function guardSecrets() {
+  for (const [urlName, keyName] of Object.entries(SECRET_FOR_URL)) {
+    const url = $(`[name='${urlName}']`), key = $(`[name='${keyName}']`);
+    if (!url || !key || key.value !== SECRET_MASK) continue;
+    const saved = serverOf(url.value), hint = key.placeholder;
+    url.addEventListener("input", () => {
+      const moved = url.value.trim() !== "" && serverOf(url.value.trim()) !== saved;
+      if (moved && key.value === SECRET_MASK) { key.value = ""; key.placeholder = "Type it again for this server"; }
+      else if (!moved && key.value === "") { key.value = SECRET_MASK; key.placeholder = hint; }
+    });
+  }
+}
+
 // ── Settings ─────────────────────────────────────────────────────────────────
 const SERVERS = [
   ["Radarr", "radarr_url", "radarr_key", "API key", "https://radarr.example.com"],
@@ -1763,6 +1787,7 @@ async function viewSettings() {
     return body;
   };
   let lastStatus = s.schedule;
+  guardSecrets();
   $("#rerun-setup").addEventListener("click", () => { S.wizard = { step: 0 }; location.hash = "#/setup"; });
   S.appearance = { ...s.ui };
   $("#theme").addEventListener("change", async (e) => {

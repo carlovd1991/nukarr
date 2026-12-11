@@ -7,13 +7,13 @@
 <meta name="description" content="Find what is on your streaming services and clear the local copy.">
 <meta name="theme-color" content="#191d16">
 <meta name="color-scheme" content="dark">
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=2.11.1">
-<link rel="icon" type="image/png" href="/icon-192.png?v=2.11.1">
-<link rel="apple-touch-icon" href="/icon-180.png?v=2.11.1">
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=2.12.0">
+<link rel="icon" type="image/png" href="/icon-192.png?v=2.12.0">
+<link rel="apple-touch-icon" href="/icon-180.png?v=2.12.0">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/big-shoulders-stencil-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=2.11.1">
+<link rel="stylesheet" href="/app.css?v=2.12.0">
 <script>try { var t = localStorage.getItem("nukarr-theme"); if (["missile", "raketa", "daodan", "sarukh"].indexOf(t) >= 0) document.documentElement.dataset.theme = t; } catch (e) { /* storage blocked */ }</script>
 </head>
 <body>
@@ -21,9 +21,12 @@
 <!-- Sign in / first account -->
 <section id="gate" class="gate" hidden>
   <form id="gate-form" class="gate-panel" autocomplete="on">
-    <img src="/icon.svg?v=2.11.1" alt="" class="gate-icon" width="72" height="72">
+    <img src="/icon.svg?v=2.12.0" alt="" class="gate-icon" width="72" height="72">
     <h1 class="wordmark">Nukarr</h1>
     <p id="gate-intro" class="gate-intro">Authorised personnel only. Sign in to reach the launch controls.</p>
+    <label class="field" id="gate-code" hidden><span>Setup code</span>
+      <input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+      <small>Printed in the container log: <code>docker logs nukarr</code></small></label>
     <label class="field"><span>Username</span>
       <input name="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
     <label class="field"><span>Password</span>
@@ -37,7 +40,7 @@
 <div id="shell" class="shell" hidden>
   <nav class="rail" aria-label="Main">
     <a class="rail-brand" href="#/overview">
-      <img src="/icon.svg?v=2.11.1" alt="" width="36" height="36"><span>Nukarr</span>
+      <img src="/icon.svg?v=2.12.0" alt="" width="36" height="36"><span>Nukarr</span>
     </a>
     <div class="rail-links" id="nav"></div>
     <div class="rail-foot">
@@ -52,6 +55,6 @@
 <input type="file" id="file-input" accept="application/json,.json" hidden>
 <div id="peek" class="peek" aria-hidden="true"><img alt=""></div>
 
-<script src="/app.js?v=2.11.1"></script>
+<script src="/app.js?v=2.12.0"></script>
 </body>
 </html>
