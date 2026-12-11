@@ -1714,6 +1714,9 @@ const SERVERS = [
   ["Plex", "plex_url", "plex_token", "Token", "https://plex.example.com"],
 ];
 
+const testRow = (name) => `<div class="test-row"><button class="btn btn-sm" type="button" data-test="${name}">Test ${name}</button>
+  <p class="test-result" data-test-result="${name}" aria-live="polite"></p></div>`;
+
 async function viewSettings() {
   const s = await api("/api/settings");
   const r = s.readd;
@@ -1735,11 +1738,11 @@ async function viewSettings() {
         <div class="fieldset">
           <label class="field"><span>URL</span><input name="${uk}" value="${esc(s[uk])}" placeholder="${ph}" inputmode="url" spellcheck="false"></label>
           <label class="field"><span>${kl}</span><input name="${kk}" type="password" value="${esc(s[kk])}" spellcheck="false" autocomplete="new-password"></label>
-        </div></section>`).join("")}
+        </div>${testRow(name)}</section>`).join("")}
       <section class="panel panel-pad"><h2 class="section-title">TMDb</h2>
         <div class="fieldset"><label class="field wide"><span>Bearer token</span>
           <input name="tmdb_key" type="password" value="${esc(s.tmdb_key)}" spellcheck="false" autocomplete="new-password">
-          <small>Free read access token from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>.</small></label></div></section>
+          <small>Free read access token from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>.</small></label></div>${testRow("TMDb")}</section>
       <section class="panel panel-pad"><h2 class="section-title">Re-add</h2>
         <p class="muted small" style="margin:-4px 0 12px">Defaults when you re-add a title from History; you can still change them per title.</p>
         <div class="fieldset" id="readd-fields"><p class="muted wide">Loading from Radarr and Sonarr…</p></div></section>
@@ -1780,9 +1783,8 @@ async function viewSettings() {
       </section>
       <div class="save-row">
         <button class="btn btn-primary" id="save">Save settings</button>
-        <button class="btn" type="button" id="test">Test connection</button>
+        <button class="btn" type="button" id="test">Test all</button>
       </div>
-      <ul class="results" id="results"></ul>
     </form>
     <section class="settings" style="margin-top:28px">
       <section class="panel panel-pad"><h2 class="section-title">Setup wizard</h2>
@@ -1890,19 +1892,34 @@ async function viewSettings() {
       S.dash = null;
     } catch (err) { toast(err.message, "bad"); }
   });
-  $("#test").addEventListener("click", async (e) => {
-    e.target.disabled = true;
-    e.target.textContent = "Testing…";
-    $("#results").innerHTML = "";
+  // Test buttons: one per service, and "Test all". Results show under each service.
+  const showTest = (x) => {
+    const el = $(`[data-test-result="${x.name}"]`);
+    if (!el) return;
+    el.className = `test-result ${x.ok === null ? "muted" : x.warn ? "warn" : x.ok ? "ok" : "bad"}`;
+    el.textContent = x.ok === true && !x.warn ? `✓ ${x.detail}` : x.ok === false ? `✗ ${x.detail}` : x.detail;
+  };
+  const runTests = async (names, btn) => {
+    btn.disabled = true;
+    for (const n of names) {
+      const el = $(`[data-test-result="${n}"]`);
+      if (el) { el.className = "test-result muted"; el.textContent = "Testing…"; }
+    }
     try {
-      const { results } = await api("/api/settings/test", { method: "POST", body: collect() });
-      const plexOn = !!$("[name='plex_url']").value.trim();
-      $("#results").innerHTML = results.filter((x) => x.name !== "Plex" || plexOn).map((x) => `<li><b>${esc(x.name)}</b>
-        <span class="${x.ok === null ? "muted" : x.ok ? "ok" : "bad"}">${esc(x.detail)}</span></li>`).join("");
-    } catch (err) { toast(err.message, "bad"); }
-    e.target.disabled = false;
-    e.target.textContent = "Test connection";
-  });
+      const { results } = await api(`/api/settings/test?only=${encodeURIComponent(names.join(","))}`, { method: "POST", body: collect() });
+      results.forEach(showTest);
+      // Radarr or Sonarr answered: refresh the re-add lists with what is in the form
+      if (results.some((x) => ["Radarr", "Sonarr"].includes(x.name) && x.ok !== false && x.ok !== null))
+        api("/api/readd/options", { method: "POST", body: collect() }).then((o) => { $("#readd-fields").innerHTML = readdFields(o, collectReadd()); }).catch(() => {});
+    } catch (err) {
+      for (const n of names) showTest({ name: n, ok: false, detail: err.message });
+    }
+    btn.disabled = false;
+  };
+  const collectReadd = () => ({ ...r, ...(collect().readd || {}) });
+  $$("[data-test]").forEach((b) => b.addEventListener("click", () => runTests([b.dataset.test], b)));
+  $("#test").addEventListener("click", (e) => runTests(
+    ["Radarr", "Sonarr", "Jellyfin", "TMDb", ...($("[name='plex_url']").value.trim() ? ["Plex"] : [])], e.currentTarget));
   $("#pw-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);

@@ -508,6 +508,12 @@ a.badge:hover { box-shadow: 0 0 0 2px var(--ink); }
 .results { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
 .results li { display: flex; gap: 12px; align-items: baseline; }
 .results b { min-width: 76px; }
+.test-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.test-result { margin: 0; flex: 1 1 260px; font-size: 14px; line-height: 1.45; }
+.test-result.ok { color: var(--ok); }
+.test-result.bad { color: var(--danger); }
+.test-result.warn { color: var(--signal); }
+.test-result:empty { display: none; }
 .save-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* ── Dialog & toasts ──────────────────────────────────────────────── */

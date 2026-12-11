@@ -1140,42 +1140,80 @@ async def jellyfin_refresh(cfg: dict) -> tuple[bool, str]:
 
 
 # ── Test connection ───────────────────────────────────────────────────────────
-async def test_connections(cfg: dict) -> list[dict]:
+def _size(n) -> str:
+    n = float(n or 0)
+    return f"{n / 1e12:.1f} TB" if n >= 1e12 else f"{n / 1e9:.0f} GB"
+
+
+def _plural(n: int, one: str, many: str | None = None) -> str:
+    return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+async def test_connections(cfg: dict, only: set[str] | None = None) -> list[dict]:
+    """One line per service with what matters for Nukarr: version, libraries, folders, data."""
     async def radarr_sonarr(service: str):
         prefix = service.lower()
         if not cfg.get(f"{prefix}_url"):
             return {"name": service, "ok": None, "detail": "Not configured"}
         try:
-            st = await arr(cfg, service, "GET", "/api/v3/system/status", timeout=10)
-            return {"name": service, "ok": True, "detail": f"Connected — v{st.get('version', '?')}"}
+            st, qp, rf = await asyncio.gather(
+                arr(cfg, service, "GET", "/api/v3/system/status", timeout=10),
+                arr(cfg, service, "GET", "/api/v3/qualityprofile", timeout=10),
+                arr(cfg, service, "GET", "/api/v3/rootfolder", timeout=10))
         except APIError as e:
             return {"name": service, "ok": False, "detail": str(e).removeprefix(f"{service}: ")}
+        roots = [f"{(r.get('path') or '').rstrip('/') or '/'} ({_size(r.get('freeSpace'))} free)" for r in (rf or [])]
+        parts = [_plural(len(qp or []), "quality profile")]
+        parts.append(("root folder " if len(roots) == 1 else "root folders ") + ", ".join(roots) if roots
+                     else "no root folders, so re-adding won't work")
+        return {"name": service, "ok": bool(roots), "warn": not roots,
+                "detail": f"{st.get('appName') or service} {st.get('version', '?')}: " + "; ".join(parts)}
 
     async def t_tmdb():
         if not (cfg.get("tmdb_key") or "").strip():
             return {"name": "TMDb", "ok": None, "detail": "Not configured"}
+        cc = region(cfg)
         try:
             await tmdb(cfg, "/authentication")
-            j = await tmdb(cfg, "/movie/550/watch/providers")
-            cc = region(cfg)
-            has = cc in (j.get("results") or {})
-            return {"name": "TMDb", "ok": True, "detail": f"Connected — streaming data for {cc} " + ("available" if has else "missing")}
+            j = await tmdb(cfg, "/watch/providers/movie", {"watch_region": cc})
         except APIError as e:
             return {"name": "TMDb", "ok": False, "detail": str(e).removeprefix("TMDb: ")}
+        n = len(j.get("results") or [])
+        if not n:
+            return {"name": "TMDb", "ok": False, "detail": f"Token works, but TMDb has no streaming data for {cc}"}
+        return {"name": "TMDb", "ok": True, "detail": f"Token works: {_plural(n, 'streaming service')} in {cc}"}
 
     async def t_plex():
-        base = _plex_base(cfg)
-        if not base:
+        raw = base_url((cfg.get("plex_url") or "").strip().replace("/web", "").rstrip("/"))
+        if not raw:
             return {"name": "Plex", "ok": None, "detail": "Not configured"}
-        for attempt in (base, base + ":32400"):
+        token = (cfg.get("plex_token") or "").strip()
+        last = "can't connect: check the address and the port"
+        for base in dict.fromkeys([raw, _plex_base(cfg), _plex_base(cfg) + ":32400"]):
             try:
-                r = await client().get(f"{attempt}/identity", timeout=8,
-                                       params={"X-Plex-Token": (cfg.get("plex_token") or "").strip()})
-                if r.status_code == 200:
-                    return {"name": "Plex", "ok": True, "detail": "Connected"}
-            except httpx.HTTPError:
+                r = await client().get(f"{base}/library/sections", timeout=8,
+                                       headers={"Accept": "application/json", "X-Plex-Token": token})
+            except httpx.HTTPError as e:
+                last = _net_error(e)
+                continue
+            if r.status_code == 401:
+                return {"name": "Plex", "ok": False, "detail": "Plex answers, but the token is rejected"}
+            if r.status_code != 200:
+                last = _error_text(r)
+                continue
+            dirs = (r.json().get("MediaContainer") or {}).get("Directory") or []
+            movies = sum(1 for d in dirs if d.get("type") == "movie")
+            shows = sum(1 for d in dirs if d.get("type") == "show")
+            version = ""
+            try:
+                ident = await client().get(f"{base}/identity", timeout=5, headers={"Accept": "application/json"})
+                version = " " + ".".join(str((ident.json().get("MediaContainer") or {}).get("version", "")).split("-")[0].split(".")[:3])
+            except (httpx.HTTPError, ValueError):
                 pass
-        return {"name": "Plex", "ok": False, "detail": "No connection"}
+            libs = f"{_plural(movies, 'movie library', 'movie libraries')}, {_plural(shows, 'TV library', 'TV libraries')}"
+            return {"name": "Plex", "ok": bool(movies or shows), "warn": not (movies or shows),
+                    "detail": f"Plex{version.rstrip()}: " + (libs if movies or shows else "no movie or TV libraries found")}
+        return {"name": "Plex", "ok": False, "detail": last}
 
     async def t_jellyfin():
         url = base_url(cfg.get("jellyfin_url", ""))
@@ -1188,11 +1226,20 @@ async def test_connections(cfg: dict) -> list[dict]:
         if r.status_code != 200:
             return {"name": "Jellyfin", "ok": False, "detail": _error_text(r)}
         info = r.json()
-        return {"name": "Jellyfin", "ok": True,
-                "detail": f"Connected — {info.get('ServerName', 'Jellyfin')}, v{info.get('Version', '?')}"}
+        detail = f"{info.get('ServerName', 'Jellyfin')}, Jellyfin {info.get('Version', '?')}"
+        try:
+            c = await client().get(f"{url}/Items/Counts", headers=_jellyfin_headers(cfg), timeout=8)
+            if c.status_code == 200:
+                cj = c.json()
+                detail += f": {_plural(cj.get('MovieCount', 0), 'movie')}, {_plural(cj.get('SeriesCount', 0), 'series', 'series')}"
+        except (httpx.HTTPError, ValueError):
+            pass
+        return {"name": "Jellyfin", "ok": True, "detail": detail}
 
-    return list(await asyncio.gather(radarr_sonarr("Radarr"), radarr_sonarr("Sonarr"),
-                                     t_tmdb(), t_plex(), t_jellyfin()))
+    tests = {"Radarr": lambda: radarr_sonarr("Radarr"), "Sonarr": lambda: radarr_sonarr("Sonarr"),
+             "TMDb": t_tmdb, "Plex": t_plex, "Jellyfin": t_jellyfin}
+    names = [n for n in tests if not only or n in only]
+    return list(await asyncio.gather(*(tests[n]() for n in names)))
 
 
 async def check_new_providers() -> str:

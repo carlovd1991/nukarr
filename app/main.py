@@ -631,9 +631,10 @@ def check_status():
 
 
 @app.post("/api/settings/test")
-async def test_settings(body: dict = Body(default={})):
-    """Tests what is in the form, saved or not."""
-    return {"results": await core.test_connections(_merged_settings(body or {}))}
+async def test_settings(body: dict = Body(default={}), only: str = ""):
+    """Tests what is in the form, saved or not; ?only=Radarr,Sonarr tests just those."""
+    names = {n.strip() for n in only.split(",") if n.strip()} or None
+    return {"results": await core.test_connections(_merged_settings(body or {}), names)}
 
 
 # ── Media servers ─────────────────────────────────────────────────────────────
