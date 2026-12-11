@@ -22,7 +22,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.14.0")
+VERSION = os.environ.get("NUKARR_VERSION", "2.15.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.15.0 — 2026-12-11
+- **A test button per service** in Settings (Radarr, Sonarr, Jellyfin, Plex, TMDb), plus **Test all**.
+  Each answers with what matters: the Radarr/Sonarr version, quality profiles and root folders with
+  free space; the Jellyfin server, version and how many movies and series it has; the Plex version
+  and its movie and TV libraries; whether the TMDb token works and how many streaming services it
+  knows in your country. Results show under each service, in the theme's colours. The setup wizard
+  uses the same tests.
+- The Plex test now checks the token too, not only whether the server answers.
+- A Radarr or Sonarr test that passes reloads the re-add lists with what's in the form, so new
+  profiles and root folders show up without saving first.
+
 ## 2.14.0 — 2026-12-11
 - **Theme in the setup wizard**: the first step shows the four themes as small drawn previews in
   their own colours, type, star and warning bar. Picking one changes the app right away; the

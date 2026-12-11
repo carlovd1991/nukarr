@@ -69,7 +69,8 @@ renames everywhere.
 ### Setup wizard
 The first visit walks you through the theme, TMDb, country and services, Radarr/Sonarr,
 Jellyfin/Plex, re-add options, notifications and the automatic check — every step with a test
-button where there's something to test.
+button where there's something to test. Settings has a test button for every service, which
+answers with its version, libraries, root folders or streaming data.
 
 <p align="center"><img src="docs/images/setup.png" alt="Setup wizard, step 1: picking one of the four themes" width="100%"></p>
 
@@ -198,8 +199,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.14.0`) and as its minor version
-(`2.14`). Pin `:2.14` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.15.0`) and as its minor version
+(`2.15`). Pin `:2.15` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so
