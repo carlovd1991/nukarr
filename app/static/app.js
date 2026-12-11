@@ -1167,6 +1167,200 @@ async function viewServices() {
   });
 }
 
+// ── Cron: parse, describe in plain English, find the next runs ───────────────
+// Same rules and messages as app/cron.py on the server.
+const Cron = (() => {
+  const CRON_FIELDS = [
+    { name: "minute", min: 0, max: 59 },
+    { name: "hour", min: 0, max: 23 },
+    { name: "day of month", min: 1, max: 31 },
+    { name: "month", min: 1, max: 12, names: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] },
+    { name: "day of week", min: 0, max: 7, names: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] },
+  ];
+  const CRON_MACROS = { "@hourly": "0 * * * *", "@daily": "0 0 * * *", "@midnight": "0 0 * * *",
+    "@weekly": "0 0 * * 0", "@monthly": "0 0 1 * *", "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *" };
+  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  function cronParse(expr) {
+    let text = String(expr || "").trim().toLowerCase();
+    if (!text) return { error: "Type five fields: minute, hour, day of month, month and day of week." };
+    if (text.startsWith("@")) {
+      if (!CRON_MACROS[text]) return { error: `${text} is not a known shortcut. Try @hourly, @daily, @weekly, @monthly or @yearly.` };
+      text = CRON_MACROS[text];
+    }
+    const parts = text.split(/\s+/);
+    if (parts.length !== 5) return { error: `Expected 5 fields, got ${parts.length}: minute, hour, day of month, month and day of week.` };
+    const fields = [];
+    for (let i = 0; i < 5; i++) {
+      const f = CRON_FIELDS[i], set = new Set();
+      for (const item of parts[i].split(",")) {
+        const m = item.match(/^(\*|[a-z0-9]+(?:-[a-z0-9]+)?)(?:\/(\d+))?$/);
+        if (!m) return { error: `${cap(f.name)}: "${item}" is not valid.` };
+        const val = (s) => {
+          if (/^\d+$/.test(s)) return +s;
+          const k = f.names ? f.names.indexOf(s) : -1;
+          return k < 0 ? NaN : (i === 3 ? k + 1 : k);
+        };
+        let lo, hi;
+        if (m[1] === "*") { lo = f.min; hi = f.max; }
+        else {
+          const [a, b] = m[1].split("-");
+          lo = val(a); hi = b === undefined ? (m[2] ? f.max : lo) : val(b);
+          for (const [v, s] of [[lo, a], [hi, b]]) {
+            if (s !== undefined && Number.isNaN(v)) return { error: `${cap(f.name)}: "${s}" is not a number${f.names ? " or name" : ""}.` };
+            if (s !== undefined && (v < f.min || v > f.max)) return { error: `${cap(f.name)}: ${v} is outside ${f.min}–${f.max}.` };
+          }
+          if (lo > hi) return { error: `${cap(f.name)}: the range ${a}-${b} runs backwards.` };
+        }
+        const step = m[2] ? +m[2] : 1;
+        if (step < 1) return { error: `${cap(f.name)}: a step must be 1 or more.` };
+        for (let v = lo; v <= hi; v += step) set.add(i === 4 && v === 7 ? 0 : v);
+      }
+      fields.push({ raw: parts[i], all: parts[i] === "*", values: [...set].sort((a, b) => a - b) });
+    }
+    return { fields, text };
+  }
+
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const pad = (n) => String(n).padStart(2, "0");
+  const joinAnd = (xs) => xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  function runs(values) { // [1,2,3,5] -> [[1,3],[5,5]]
+    const out = [];
+    for (const v of values) {
+      const last = out[out.length - 1];
+      if (last && v === last[1] + 1) last[1] = v; else out.push([v, v]);
+    }
+    return out;
+  }
+  function listOf(values, name, sep = " to ") {
+    return joinAnd(runs(values).flatMap(([a, b]) => b - a >= 2 ? [`${name(a)}${sep}${name(b)}`] : a === b ? [name(a)] : [name(a), name(b)]));
+  }
+  const stepOf = (f) => (f.raw.match(/^\*\/(\d+)$/) || [])[1];
+
+  function cronDescribe(p) {
+    const [mi, ho, dom, mo, dow] = p.fields;
+    let time;
+    if (mi.values.length * ho.values.length <= 6) {
+      const times = ho.values.flatMap((h) => mi.values.map((m) => `${pad(h)}:${pad(m)}`));
+      time = `At ${joinAnd(times)}`;
+    } else {
+      let mins;
+      if (mi.all) mins = "Every minute";
+      else if (stepOf(mi)) mins = `Every ${stepOf(mi)} minutes`;
+      else if (mi.values.length === 1) mins = mi.values[0] === 0 ? "On the hour" : `At ${mi.values[0]} minutes past the hour`;
+      else mins = `At minutes ${listOf(mi.values, String)} past the hour`;
+      let hrs = "";
+      if (ho.all) hrs = mi.all || stepOf(mi) ? "" : (mins.startsWith("On") ? ", every hour" : ", every hour");
+      else if (stepOf(ho)) hrs = `, every ${stepOf(ho)} hours`;
+      else hrs = ", " + joinAnd(runs(ho.values).map(([a, b]) => a === b ? `during the ${pad(a)}:00 hour` : `from ${pad(a)}:00 to ${pad(b)}:59`));
+      if (mins === "On the hour" && ho.all) { mins = "Every hour, on the hour"; hrs = ""; }
+      time = mins + hrs;
+    }
+    const days = [];
+    const domText = dom.all ? "" : stepOf(dom) ? `every ${stepOf(dom)} days of the month` :
+      `on day${dom.values.length > 1 ? "s" : ""} ${listOf(dom.values, String)} of the month`;
+    const wk = dow.values.map((d) => d || 7).sort((a, b) => a - b); // Monday first, Sunday last
+    const dowText = dow.all ? "" : wk.length === 7 ? "" :
+      (runs(wk).some(([a, b]) => b - a >= 2) ? "" : "on ") + listOf(wk, (d) => DAY_NAMES[d % 7]);
+    if (domText && !dowText && !mo.all && dom.values.length === 1 && mo.values.length === 1 && !stepOf(dom))
+      return `${time}, on ${dom.values[0]} ${MONTH_NAMES[mo.values[0] - 1]}.`;
+    if (domText && dowText) days.push(`${domText} or ${dowText.replace(/^(?!on )/, "on ")}`);
+    else if (domText || dowText) days.push(domText || dowText);
+    if (!mo.all) days.push(stepOf(mo) ? `every ${stepOf(mo)} months` : `in ${listOf(mo.values, (m) => MONTH_NAMES[m - 1])}`);
+    if (!days.length && /^At \d\d:\d\d/.test(time)) days.push("every day");
+    return [time, ...days].join(", ") + ".";
+  }
+
+  function cronMatchesDay(p, y, m, d) { // m 1-12
+    const [, , dom, mo, dow] = p.fields;
+    if (!mo.values.includes(m)) return false;
+    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const a = dom.values.includes(d), b = dow.values.includes(wd);
+    if (dom.all || dow.all) return (dom.all || a) && (dow.all || b);
+    return a || b; // both restricted: either one, like classic cron
+  }
+
+  // Next runs after `from` (a wall-clock {y,m,d,h,mi} in the server's time zone).
+  function cronNext(p, from, count = 3) {
+    const out = [];
+    const [mi, ho] = p.fields;
+    let day = Date.UTC(from.y, from.m - 1, from.d);
+    for (let i = 0; i < 366 * 5 && out.length < count; i++, day += 86400000) {
+      const dt = new Date(day), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+      if (!cronMatchesDay(p, y, m, d)) continue;
+      for (const h of ho.values) for (const n of mi.values) {
+        if (out.length >= count) break;
+        if (i === 0 && (h < from.h || (h === from.h && n <= from.mi))) continue;
+        out.push({ y, m, d, h, mi: n, wd: dt.getUTCDay() });
+      }
+    }
+    return out;
+  }
+
+  function wallClock(tz, date = new Date()) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23",
+      year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(date).map((x) => [x.type, +x.value]));
+    return { y: parts.year, m: parts.month, d: parts.day, h: parts.hour, mi: parts.minute };
+  }
+  const fmtRun = (r) => `${DAY_NAMES[r.wd].slice(0, 3)} ${r.d} ${MONTH_NAMES[r.m - 1].slice(0, 3)} ${pad(r.h)}:${pad(r.mi)}`;
+
+  function cronOften(p, tz) { // smallest gap between the next runs, in minutes
+    const n = cronNext(p, wallClock(tz), 6);
+    let gap = Infinity;
+    for (let i = 1; i < n.length; i++) gap = Math.min(gap, (Date.UTC(n[i].y, n[i].m - 1, n[i].d, n[i].h, n[i].mi) - Date.UTC(n[i-1].y, n[i-1].m - 1, n[i-1].d, n[i-1].h, n[i-1].mi)) / 60000);
+    return gap;
+  }
+
+  // Live translation under a cron field: description, next runs, and a note when it runs often.
+  function live(input, out, next, tz) {
+    const run = () => {
+      const p = cronParse(input.value);
+      const typed = input.value.trim() !== "";
+      input.classList.toggle("invalid", !!p.error && typed);
+      out.classList.toggle("bad", !!p.error && typed);
+      if (p.error) { out.textContent = p.error; next.textContent = ""; next.classList.remove("warn"); return; }
+      out.textContent = cronDescribe(p);
+      const n = cronNext(p, wallClock(tz), 3);
+      const gap = cronOften(p, tz);
+      next.textContent = (n.length ? `Next: ${n.map(fmtRun).join(", ")} (${tz}).` : "This does not happen in the next five years.")
+        + (gap < 60 ? " Runs more often than once an hour; every check fetches all of Radarr, Sonarr and TMDb." : "");
+      next.classList.toggle("warn", gap < 60);
+    };
+    input.addEventListener("input", run);
+    run();
+  }
+  const describe = (expr) => { const p = cronParse(expr); return p.error ? expr : cronDescribe(p); };
+  return { live, describe };
+})();
+
+const CRON_EXAMPLES = ["30 6 * * 1-5", "0 */6 * * *", "0 9 1,15 * *", "0 3 * * sat,sun", "*/15 * * * *", "@monthly"];
+const FREQUENCIES = [["off", "Off"], ["daily", "Every day"], ["weekly", "Every week"], ["cron", "Custom (cron)"]];
+function cronField(n) {
+  return `<label class="field wide" id="cron-field"><span>Cron expression</span>
+      <input class="cron-input" name="ntfy.cron" value="${esc(n.cron)}" placeholder="0 9 * * 1" spellcheck="false" autocomplete="off" autocapitalize="off">
+      <small>Minute, hour, day of month, month, day of week. Shortcuts: @hourly, @daily, @weekly, @monthly.</small>
+      <small class="cron-text" id="cron-text" aria-live="polite"></small>
+      <small class="cron-next" id="cron-next"></small>
+      <span class="cron-examples"><small>Try:</small>${CRON_EXAMPLES.map((e) => `<button type="button" class="btn btn-sm" data-cron="${e}">${e}</button>`).join("")}</span>
+    </label>`;
+}
+function wireCron(tz) {
+  const input = $("[name='ntfy.cron']");
+  Cron.live(input, $("#cron-text"), $("#cron-next"), tz || "Etc/UTC");
+  document.querySelectorAll("[data-cron]").forEach((b) => b.addEventListener("click", () => {
+    input.value = b.dataset.cron;
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  }));
+}
+function scheduleText(n) {
+  if (n.schedule === "off") return "Off";
+  if (n.schedule === "cron") return Cron.describe(n.cron);
+  return n.schedule === "daily" ? `Every day at ${n.time}` : `Every week at ${n.time}`;
+}
+
 // ── Setup wizard ─────────────────────────────────────────────────────────────
 const STEPS = [
   { id: "tmdb", title: "TMDb", optional: false },
@@ -1269,12 +1463,13 @@ async function viewSetup() {
     body = `<p>Optional. Nukarr can fetch your movies and series and rescan History on a schedule, then notify you. Times are in the server's time zone (<code>TZ</code>).</p>
       <div class="fieldset">
         <label class="field"><span>Frequency</span><select name="ntfy.schedule" id="wz-freq">
-          ${[["off", "Off"], ["daily", "Every day"], ["weekly", "Every week"]].map(([v, l]) => `<option value="${v}" ${n.schedule === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-        <div class="field-pair">
+          ${FREQUENCIES.map(([v, l]) => `<option value="${v}" ${n.schedule === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <div class="field-pair" id="wz-dt">
           <label class="field" id="wz-wd"><span>Day</span><select name="ntfy.weekday">
             ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<option value="${i}" ${n.weekday === i ? "selected" : ""}>${d}</option>`).join("")}</select></label>
           <label class="field"><span>Time</span><input name="ntfy.time" type="time" value="${esc(n.time)}"></label>
-        </div></div>`;
+        </div>
+        ${cronField(n)}</div>`;
     test = "Run a check now";
   } else {
     const ok = (v) => (v ? '<span class="ok">✓</span>' : '<span class="muted">–</span>');
@@ -1285,7 +1480,7 @@ async function viewSetup() {
         <li><b>Radarr</b>${ok(s.radarr_url)}</li><li><b>Sonarr</b>${ok(s.sonarr_url)}</li>
         <li><b>Jellyfin</b>${ok(s.jellyfin_url)}</li><li><b>Plex</b>${ok(s.plex_url)}</li>
         <li><b>ntfy</b>${ok(s.ntfy.topic)}</li>
-        <li><b>Auto check</b><span>${s.ntfy.schedule === "off" ? "Off" : s.ntfy.schedule === "daily" ? `Every day at ${esc(s.ntfy.time)}` : `Every week at ${esc(s.ntfy.time)}`}</span></li>
+        <li><b>Auto check</b><span>${esc(scheduleText(s.ntfy))}</span></li>
       </ul>
       <p style="margin-top:18px">Start with a fetch: Nukarr reads your library and checks every title against your services.</p>`;
   }
@@ -1428,8 +1623,11 @@ async function viewSetup() {
     const sync = () => {
       const v = $("#wz-freq").value;
       $("#wz-wd").hidden = v !== "weekly";
+      $("#wz-dt").hidden = v === "cron";
+      $("#cron-field").hidden = v !== "cron";
       $("[name='ntfy.time']").disabled = v === "off";
     };
+    wireCron(s.schedule?.tz);
     sync();
     $("#wz-freq").addEventListener("change", sync);
     $("#wz-test").addEventListener("click", async (e) => {
@@ -1501,12 +1699,13 @@ async function viewSettings() {
         <p class="muted small" style="margin:0 0 12px">Fetches movies and series and rescans History on a schedule, then notifies you.</p>
         <div class="fieldset">
           <label class="field"><span>Frequency</span><select name="ntfy.schedule">
-            ${[["off", "Off"], ["daily", "Every day"], ["weekly", "Every week"]].map(([v, l]) => `<option value="${v}" ${n.schedule === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-          <div class="field-pair">
+            ${FREQUENCIES.map(([v, l]) => `<option value="${v}" ${n.schedule === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          <div class="field-pair" id="dt-pair">
           <label class="field" id="wd-field"><span>Day</span><select name="ntfy.weekday">
             ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<option value="${i}" ${n.weekday === i ? "selected" : ""}>${d}</option>`).join("")}</select></label>
           <label class="field"><span>Time</span><input name="ntfy.time" type="time" value="${esc(n.time)}"></label>
           </div>
+          ${cronField(n)}
         </div>
         <p class="muted small" id="sched-status" style="margin:10px 0 0"></p>
         <h3 class="sub-title">Notify me about</h3>
@@ -1590,9 +1789,12 @@ async function viewSettings() {
   const syncSchedule = () => {
     const v = $("[name='ntfy.schedule']").value;
     $("#wd-field").hidden = v !== "weekly";
+    $("#dt-pair").hidden = v === "cron";
+    $("#cron-field").hidden = v !== "cron";
     $("[name='ntfy.time']").disabled = v === "off";
     schedText(lastStatus);
   };
+  wireCron(s.schedule.tz);
   syncSchedule();
   $("[name='ntfy.schedule']").addEventListener("change", syncSchedule);
   $("#ntfy-test").addEventListener("click", async (e) => {

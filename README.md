@@ -72,7 +72,8 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
 - **Storage meter**: free space, the part in the blast radius, and free space after nuking it all.
 - **Files left behind**: after a nuke Nukarr checks that the folder is really gone and flags it in
   History if Radarr/Sonarr left files in your storage.
-- **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily or weekly): new
+- **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily, weekly or any
+  cron expression, translated into plain English as you type): new
   titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
 - **Posters** on hover and a login screen (one account).
 
@@ -177,6 +178,24 @@ Streaming offers differ per country. Pick yours in the wizard or on **Services**
 uses TMDb's data for that country and links to the matching JustWatch site. After changing the
 country, fetch your movies and series again.
 
+### Automatic check
+
+**Settings → Notifications** runs a fetch and a History rescan on a schedule, then notifies you:
+every day, every week, or **Custom (cron)** with a standard five-field expression
+(minute, hour, day of month, month, day of week). Lists (`1,15`), ranges (`1-5`), steps (`*/6`),
+names (`mon`, `dec`) and the shortcuts `@hourly`, `@daily`, `@weekly`, `@monthly` and `@yearly`
+work. Below the field Nukarr says in words what the expression means and when the next three
+checks are, and it updates while you type. When both day of month and day of week are set, a day
+that matches either one counts, as in classic cron. Every check fetches all of Radarr, Sonarr and
+TMDb, so you get a warning for schedules that run more often than once an hour. Times follow `TZ`.
+
+| Expression | Means |
+|---|---|
+| `30 6 * * 1-5` | At 06:30, Monday to Friday. |
+| `0 */6 * * *` | At 00:00, 06:00, 12:00 and 18:00, every day. |
+| `0 9 1,15 * *` | At 09:00, on days 1 and 15 of the month. |
+| `0 3 * * sat,sun` | At 03:00, on Saturday and Sunday. |
+
 ### Files in `data/`
 
 | File | Contents |
@@ -212,6 +231,7 @@ NUKARR_DATA_DIR=./data uvicorn app.main:app --reload
 - `app/core.py` — settings, history, Radarr/Sonarr/TMDb, fetch, nuke, rescan, re-add, services
 - `app/insights.py` — watched status (Jellyfin/Plex), disk space, statistics
 - `app/notify.py` — ntfy and the automatic check
+- `app/cron.py` — cron expressions for the automatic check (the web app has the same rules in `app.js`)
 - `app/main.py` — API, login, static files
 - `app/static/` — the web app; fonts (Archivo, Big Shoulders Stencil, Russo One, ZCOOL QingKe HuangYou, El Messiri) are OFL
 - `app/static/themes/` — the star, app icon and background patterns per theme; the theme styles

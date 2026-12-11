@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import core
+from . import core, cron
 from .core import APIError, DATA_DIR, _lock, _read_json, _write_json, entry_id, item_key, load_config
 
 STATE_FILE = DATA_DIR / "schedule.json"
@@ -18,7 +18,7 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 
 NTFY_DEFAULTS = {
     "url": "https://ntfy.sh", "topic": "",
-    "schedule": "off", "weekday": 0, "time": "09:00", "priority": 3,
+    "schedule": "off", "weekday": 0, "time": "09:00", "cron": "0 9 * * 1", "priority": 3,
     "events": {"new_targets": True, "readd": True, "summary": False, "nuked": False, "errors": True},
 }
 
@@ -38,8 +38,11 @@ def clean(body: dict, current: dict) -> dict:
     out = settings({"ntfy": {**current, **body}})
     out["url"] = core.base_url(str(out["url"] or "").strip()) or NTFY_DEFAULTS["url"]
     out["topic"] = str(out["topic"] or "").strip().strip("/")
-    if out["schedule"] not in ("off", "daily", "weekly"):
+    if out["schedule"] not in ("off", "daily", "weekly", "cron"):
         out["schedule"] = "off"
+    out["cron"] = " ".join(str(out["cron"] or "").split()) or NTFY_DEFAULTS["cron"]
+    if out["schedule"] == "cron" and (err := cron.error(out["cron"])):
+        raise ValueError(f"Cron expression: {err}")
     try:
         out["weekday"] = min(6, max(0, int(out["weekday"])))
     except (TypeError, ValueError):
@@ -127,6 +130,11 @@ def last_slot(n: dict, now: datetime) -> datetime | None:
     """The most recent scheduled moment at or before now."""
     if n["schedule"] == "off":
         return None
+    if n["schedule"] == "cron":
+        try:
+            return cron.parse(n["cron"]).last(now)
+        except ValueError:
+            return None
     h, m = map(int, n["time"].split(":"))
     slot = now.replace(hour=h, minute=m, second=0, microsecond=0)
     if n["schedule"] == "daily":
@@ -136,6 +144,11 @@ def last_slot(n: dict, now: datetime) -> datetime | None:
 
 
 def next_slot(n: dict, now: datetime) -> datetime | None:
+    if n["schedule"] == "cron":
+        try:
+            return cron.parse(n["cron"]).next(now)
+        except ValueError:
+            return None
     last = last_slot(n, now)
     if last is None:
         return None
@@ -148,7 +161,7 @@ def status(cfg: dict | None = None) -> dict:
     nxt = next_slot(n, datetime.now(TZ))
     return {"last_check": st.get("last_check"), "last_result": st.get("last_result"),
             "next_check": nxt.strftime("%Y-%m-%d %H:%M") if nxt else None,
-            "running": bool(_running and not _running.done())}
+            "running": bool(_running and not _running.done()), "tz": TZ.key}
 
 
 def _targets() -> dict[str, dict]:

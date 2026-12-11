@@ -21,7 +21,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.10.0")
+VERSION = os.environ.get("NUKARR_VERSION", "2.11.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -517,7 +517,10 @@ def _merged_settings(body: dict) -> dict:
         if ui.get("theme") in core.THEMES:
             cfg["ui"] = {**cfg["ui"], "theme": ui["theme"]}
     if isinstance(body.get("ntfy"), dict):
-        cfg["ntfy"] = notify.clean(body["ntfy"], notify.settings(cfg))
+        try:
+            cfg["ntfy"] = notify.clean(body["ntfy"], notify.settings(cfg))
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
     return cfg
 
 
@@ -530,7 +533,7 @@ async def put_settings(body: dict = Body(...)):
     if core.region(cfg) != old_region:
         core.refresh_logo_colors_soon(force=True)  # services and colours of the new country
     new = notify.settings(cfg)
-    if any(old[k] != new[k] for k in ("schedule", "weekday", "time")):
+    if any(old[k] != new[k] for k in ("schedule", "weekday", "time", "cron")):
         notify._save_state(armed=None)  # the new schedule starts counting from now
     return get_settings()
 

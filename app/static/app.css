@@ -123,6 +123,15 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
 .field input:focus, .search input:focus { border-color: var(--signal); outline: none; }
 .field small { color: var(--ink-3); font-size: 12px; }
 .field small a { color: var(--ink-2); }
+.field input.invalid { border-color: var(--danger); }
+.field input.cron-input { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.field .cron-text { font-size: 15px; font-weight: 600; color: var(--ok); line-height: 1.4; }
+.field .cron-text.bad { color: var(--danger); }
+.field .cron-next { line-height: 1.45; }
+.field .cron-next.warn { color: var(--signal); }
+.cron-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.cron-examples small { margin-right: 2px; }
+.cron-examples .btn { font-variant-numeric: tabular-nums; }
 .form-error { min-height: 1.2em; margin: 0; color: var(--danger); font-size: 14px; }
 
 /* ── Gate (sign in) ───────────────────────────────────────────────── */

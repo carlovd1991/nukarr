@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.11.0 — 2026-12-11
+- **Cron schedule** for the automatic check: next to every day and every week, Frequency has
+  **Custom (cron)** with a five-field expression. Below the field Nukarr translates it into plain
+  English and lists the next three checks, live while you type; mistakes are named field by
+  field. Example buttons fill in common schedules. Schedules more often than once an hour get a
+  warning. The setup wizard has the same option.
+- Lists, ranges, steps, month and day names, Sunday as 0 or 7, and `@hourly`, `@daily`,
+  `@weekly`, `@monthly` and `@yearly` are supported. The server checks the expression too and
+  refuses an invalid one.
+
 ## 2.10.0 — 2026-12-11
 - **Themes**: Settings → Appearance has a theme choice, stored on the server for every device and
   applied before the page is drawn. Four themes, each with its own colours, heading type, chart
