@@ -320,7 +320,7 @@ async function loadStorage() {
       </div>
       ${blast ? `<p class="disk-after">Nuke the whole blast radius and you have <b>${bytes(after)}</b> free (${pct(after, d.total)}%).</p>` : ""}
     </div>`;
-  }).join("");
+  }).join("") + `<p class="disk-note">Using a recycle bin on your storage? Empty it after nuking to get the space back. The meter updates every 5 minutes.</p>`;
   el.hidden = false;
 }
 
