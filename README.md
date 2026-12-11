@@ -67,10 +67,11 @@ renames everywhere.
 <p align="center"><img src="docs/images/services.png" alt="Streaming services in their logo colours" width="100%"></p>
 
 ### Setup wizard
-The first visit walks you through TMDb, country and services, Radarr/Sonarr, Jellyfin/Plex,
-re-add options, notifications and the automatic check — every step with a test button.
+The first visit walks you through the theme, TMDb, country and services, Radarr/Sonarr,
+Jellyfin/Plex, re-add options, notifications and the automatic check — every step with a test
+button where there's something to test.
 
-<p align="center"><img src="docs/images/setup.png" alt="Setup wizard, step 2: country and services" width="100%"></p>
+<p align="center"><img src="docs/images/setup.png" alt="Setup wizard, step 1: picking one of the four themes" width="100%"></p>
 
 ### On your phone
 The whole app works on a phone, with a tab bar at the bottom. Add it to your home screen.
@@ -197,8 +198,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.13.0`) and as its minor version
-(`2.13`). Pin `:2.13` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.14.0`) and as its minor version
+(`2.14`). Pin `:2.14` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so

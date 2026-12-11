@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0 — 2026-12-11
+- **Theme in the setup wizard**: the first step shows the four themes as small drawn previews in
+  their own colours, type, star and warning bar. Picking one changes the app right away; the
+  summary at the end names it. On phones the previews sit two by two.
+
 ## 2.13.0 — 2026-12-11
 - **Ready-made image** for amd64 and arm64: `ghcr.io/carlovd1991/nukarr`, tagged `latest`, the
   version (`2.13.0`) and the minor version (`2.13`). Installing needs only the compose file;
