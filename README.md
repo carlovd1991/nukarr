@@ -189,6 +189,12 @@ checks are, and it updates while you type. When both day of month and day of wee
 that matches either one counts, as in classic cron. Every check fetches all of Radarr, Sonarr and
 TMDb, so you get a warning for schedules that run more often than once an hour. Times follow `TZ`.
 
+**The check never nukes anything.** It only fetches, rescans and notifies; deleting always takes
+you, a selection and the 1.5-second hold. Streaming data from TMDb (JustWatch) is nearly always
+right, but it can't be guaranteed: a title can be listed on a service for a day before it's
+really there, or linger after it left. An automatic nuke would delete the files on that bet.
+Want it anyway? Feel free to fork Nukarr and build it yourself.
+
 | Expression | Means |
 |---|---|
 | `30 6 * * 1-5` | At 06:30, Monday to Friday. |
