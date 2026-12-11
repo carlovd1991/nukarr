@@ -33,8 +33,8 @@ const S = {
   dash: null,
   serverStatus: {},
   ui: {
-    movies: { q: "", filter: "all", sort: "title", dir: 1, sel: new Set() },
-    series: { q: "", filter: "all", sort: "title", dir: 1, sel: new Set() },
+    movies: { q: "", filter: "all", quality: "", sort: "title", dir: 1, sel: new Set() },
+    series: { q: "", filter: "all", quality: "", sort: "title", dir: 1, sel: new Set() },
     history: { q: "", filter: "all", sort: "deleted_at", dir: -1 },
     services: { q: "" },
   },
@@ -470,6 +470,7 @@ async function viewMedia(kind) {
            ...(data.media_servers?.length ? [["watched", "Watched + on my services"]] : []), ["ignored", "Ignored"]].map(([v, l]) =>
           `<button class="chip" data-filter="${v}" aria-pressed="${u.filter === v}">${l}</button>`).join("")}
       </div>
+      ${qualityChips(data.items, u)}
       <label class="mobile-sort">Sort <select id="msort">${mediaCols(data).map(([k, l]) => `<option value="${k}" ${u.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     </div>
     <p class="meta-line" id="meta"></p>
@@ -494,6 +495,11 @@ async function viewMedia(kind) {
   $$("[data-filter]").forEach((b) => b.addEventListener("click", () => {
     u.filter = b.dataset.filter;
     $$("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    renderRows(kind);
+  }));
+  $$("[data-quality]").forEach((b) => b.addEventListener("click", () => {
+    u.quality = b.dataset.quality;
+    $$("[data-quality]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     renderRows(kind);
   }));
   $$("[data-sort]").forEach((b) => b.addEventListener("click", () => {
@@ -521,6 +527,18 @@ async function viewMedia(kind) {
   renderRows(kind);
 }
 
+// Second row of chips: one per quality profile in use, with its count. Hidden with fewer than two.
+function qualityChips(items, u) {
+  const counts = new Map();
+  for (const i of items) if (i.quality) counts.set(i.quality, (counts.get(i.quality) || 0) + 1);
+  if (counts.size < 2) { u.quality = ""; return ""; }
+  if (u.quality && !counts.has(u.quality)) u.quality = "";
+  const names = [...counts.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return `<div class="chips chips-quality" role="group" aria-label="Quality profile"><span class="chips-label">Quality</span>
+    <button class="chip" data-quality="" aria-pressed="${!u.quality}">All</button>
+    ${names.map((n) => `<button class="chip" data-quality="${esc(n)}" aria-pressed="${u.quality === n}">${esc(n)} <span class="chip-n">${counts.get(n)}</span></button>`).join("")}</div>`;
+}
+
 function shownMedia(kind) {
   const u = S.ui[kind];
   const q = u.q.trim().toLowerCase();
@@ -529,6 +547,7 @@ function shownMedia(kind) {
   if (u.filter === "unavailable") list = list.filter((i) => !i.providers.length);
   if (u.filter === "ignored") list = list.filter((i) => i.ignored);
   if (u.filter === "watched") list = list.filter((i) => i.providers.length && i.watched?.played);
+  if (u.quality) list = list.filter((i) => i.quality === u.quality);
   if (q) list = list.filter((i) => [i.title, i.year, i.status, i.quality, i.tmdb_id, i.providers.join(" ")]
     .join(" ").toLowerCase().includes(q));
   const key = (i) => u.sort === "providers" ? (i.providers.join(", ") || "")
