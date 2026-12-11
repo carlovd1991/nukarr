@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en" data-theme="missile">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nukarr — find what you already stream, and nuke it</title>
+<meta name="claude:search" content="Landing page for Nukarr, a self-hosted app for Radarr and Sonarr that finds movies and series you can also stream and deletes them on request. Dark olive and hazard-yellow stencil design with screenshots, a four-step explanation, a theme switcher that re-skins the page, and install instructions.">
+<meta name="description" content="Self-hosted web app for Radarr and Sonarr: finds the movies and series in your library that also stream on your services, deletes them on your say-so, and follows them in a history so you can re-add them later.">
+<meta property="og:title" content="Nukarr">
+<meta property="og:description" content="Find what's in your library and on your streaming services. Then nuke it.">
+<meta property="og:image" content="https://carlovd1991.github.io/nukarr/assets/img/og.jpg">
+<meta name="theme-color" content="#252a21">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<style>
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  src: url("assets/fonts/archivo-latin-wdth-normal.woff2") format("woff2"); }
+@font-face { font-family: "Stencil"; font-weight: 800; font-display: swap;
+  src: url("assets/fonts/big-shoulders-stencil-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Russo One"; font-weight: 400; font-display: swap;
+  src: url("assets/fonts/russo-one-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "ZCOOL QingKe HuangYou"; font-weight: 400; font-display: swap;
+  src: url("assets/fonts/zcool-qingke-huangyou-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "El Messiri"; font-weight: 700; font-display: swap;
+  src: url("assets/fonts/el-messiri-latin-700-normal.woff2") format("woff2"); }
+
+/* The page wears the app's four themes; Missile is the default */
+:root {
+  --bg: #252a21; --panel: #2e3429; --panel-2: #383f32; --line: #4a5242;
+  --ink: #ece8d6; --ink-2: #b6b49f; --ink-3: #8b8c78;
+  --silo: #191d16; --signal: #f2c230; --signal-ink: #1b1a10; --danger: #e2452f; --ok: #e6cf6a;
+  --radius: 6px; --display: "Stencil"; --display-weight: 800; --display-scale: 1;
+  --star: url("assets/themes/missile-star.svg");
+  --tape: repeating-linear-gradient(-45deg, var(--signal) 0 14px, #121410 14px 28px);
+  --tape-h: 10px;
+  color-scheme: dark;
+}
+[data-theme="raketa"] {
+  --bg: #232528; --panel: #2c2f33; --panel-2: #363a3f; --line: #474c53;
+  --ink: #ebe8e1; --ink-2: #b4b1a9; --ink-3: #8b8a88;
+  --silo: #17181a; --signal: #d4c29a; --signal-ink: #1a1710; --danger: #c8102e; --ok: #d6a63c;
+  --radius: 2px; --display: "Russo One"; --display-weight: 400; --display-scale: .82;
+  --star: url("assets/themes/raketa-star.svg");
+  --tape: repeating-linear-gradient(90deg, var(--danger) 0 22px, #ebe8e1 22px 44px); --tape-h: 8px;
+}
+[data-theme="daodan"] {
+  --bg: #211816; --panel: #2b201d; --panel-2: #362925; --line: #4d3a34;
+  --ink: #f1e6cf; --ink-2: #bfae94; --ink-3: #8f7f6c;
+  --silo: #170f0d; --signal: #ebc03a; --signal-ink: #1f1408; --danger: #e8431f; --ok: #f3db8a;
+  --radius: 0; --display: "ZCOOL QingKe HuangYou"; --display-weight: 400; --display-scale: 1.05;
+  --star: url("assets/themes/daodan-star.svg");
+  --tape: repeating-linear-gradient(115deg, #b51f17 0 46px, var(--signal) 46px 52px); --tape-h: 8px;
+}
+[data-theme="sarukh"] {
+  --bg: #151515; --panel: #1d1d1d; --panel-2: #272727; --line: #393836;
+  --ink: #efece4; --ink-2: #b0ada3; --ink-3: #85837b;
+  --silo: #0e0e0e; --signal: #d6c38f; --signal-ink: #141414; --danger: #c8323a; --ok: #eee4c6;
+  --radius: 0; --display: "El Messiri"; --display-weight: 700; --display-scale: .86;
+  --star: url("assets/themes/sarukh-star.svg");
+  --tape: url("assets/themes/sarukh-rule.svg") 0 0 / 56px 9px repeat-x; --tape-h: 9px;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); transition: background-color .3s; }
+body { margin: 0; color: var(--ink); font: 400 17px/1.6 "Archivo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.display { font-family: var(--display), "Archivo", sans-serif; font-weight: var(--display-weight); text-transform: uppercase; line-height: .92; letter-spacing: .01em; }
+.tape { height: var(--tape-h); background: var(--tape); }
+
+/* Top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-size: calc(30px * var(--display-scale)); }
+.brand img { width: 40px; height: 40px; }
+.top nav { display: flex; gap: 22px; font-size: 15px; font-weight: 600; }
+.top nav a { text-decoration: none; color: var(--ink-2); }
+.top nav a:hover { color: var(--signal); }
+
+/* Hero */
+.hero { position: relative; overflow: hidden; padding: 56px 0 72px; isolation: isolate; }
+.hero::after { content: ""; position: absolute; z-index: -1; right: -120px; top: -40px; width: 620px; height: 620px;
+  background: var(--star) center / contain no-repeat; opacity: .14; }
+.hero h1 { margin: 0; font-size: calc(clamp(58px, 10.5vw, 138px) * var(--display-scale)); max-width: 11ch; }
+.hero h1 span { color: var(--signal); }
+.lede { max-width: 56ch; margin: 26px 0 32px; font-size: 20px; color: var(--ink-2); }
+.lede b { color: var(--ink); font-weight: 600; }
+.cmd { display: flex; align-items: stretch; max-width: 640px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--silo); overflow: hidden; }
+.cmd code { flex: 1; padding: 15px 18px; font-size: 14.5px; color: var(--ink); white-space: nowrap; overflow-x: auto; }
+.cmd code::before { content: "$ "; color: var(--ink-3); }
+.copy { border: 0; border-left: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: 600 14px "Archivo", sans-serif; padding: 0 18px; cursor: pointer; }
+.copy:hover { background: var(--signal); color: var(--signal-ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 9px; padding: 12px 20px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+.btn:hover { border-color: var(--signal); }
+.btn-primary { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn svg { width: 18px; height: 18px; }
+.shot { margin-top: 56px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); overflow: hidden; background: var(--silo);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.7); }
+
+/* Sections */
+section.block { padding: 96px 0; border-top: 1px solid var(--line); }
+.block h2 { margin: 0 0 14px; font-size: calc(clamp(40px, 6vw, 72px) * var(--display-scale)); }
+.intro { max-width: 60ch; color: var(--ink-2); margin: 0 0 44px; font-size: 18px; }
+
+.steps { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; counter-reset: s; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.steps li { list-style: none; padding: 26px 24px 28px; background: var(--panel); border-left: 1px solid var(--line); counter-increment: s; }
+.steps li:first-child { border-left: 0; }
+.steps li::before { content: counter(s); display: block; font-family: var(--display), sans-serif; font-weight: var(--display-weight);
+  font-size: calc(54px * var(--display-scale)); line-height: 1; color: var(--signal); margin-bottom: 14px; }
+.steps b { display: block; font-size: 18px; margin-bottom: 6px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+
+.feature { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; margin-top: 72px; }
+.feature:nth-of-type(even) { grid-template-columns: 7fr 5fr; }
+.feature:nth-of-type(even) .copytext { order: 2; }
+.feature h3 { margin: 0 0 12px; font-size: calc(clamp(30px, 3.6vw, 44px) * var(--display-scale)); }
+.feature p { margin: 0 0 12px; color: var(--ink-2); }
+.feature .frame { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pair { display: grid; gap: 12px; }
+
+.more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 80px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.more div { background: var(--bg); padding: 22px 22px 24px; }
+.more b { display: block; margin-bottom: 4px; }
+.more span { color: var(--ink-2); font-size: 15px; }
+
+/* Themes */
+.theme-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.theme-picker button { display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); color: var(--ink); font: 600 15px "Archivo", sans-serif; cursor: pointer; }
+.theme-picker button img { width: 30px; height: 30px; }
+.theme-picker button small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
+.theme-picker button[aria-pressed="true"] { border-color: var(--signal); box-shadow: inset 0 0 0 1px var(--signal); }
+.theme-stage { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: end; }
+.theme-stage .frame, .phone { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.phone { border-radius: 22px; }
+.theme-note { margin: 18px 0 0; color: var(--ink-2); }
+
+/* Install */
+.install { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+pre { margin: 0; padding: 22px 24px; background: var(--silo); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto;
+  font-size: 14px; line-height: 1.65; color: var(--ink); }
+pre .c { color: var(--ink-3); }
+.install ol { margin: 0; padding-left: 22px; color: var(--ink-2); }
+.install li { margin-bottom: 12px; }
+.install li b { color: var(--ink); }
+.install code { font-size: .9em; color: var(--ok); }
+
+/* Straight talk */
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.notes h3 { margin: 0 0 8px; font-size: 19px; }
+.notes p { margin: 0; color: var(--ink-2); font-size: 16px; }
+
+footer { padding: 44px 0 60px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+footer a { color: var(--ink-2); }
+footer .links { display: flex; gap: 18px; }
+
+@media (max-width: 900px) {
+  .steps { grid-template-columns: 1fr 1fr; }
+  .steps li:nth-child(3) { border-left: 0; }
+  .steps li:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .feature, .feature:nth-of-type(even) { grid-template-columns: 1fr; gap: 24px; }
+  .feature:nth-of-type(even) .copytext { order: 0; }
+  .more, .notes { grid-template-columns: 1fr 1fr; }
+  .install { grid-template-columns: 1fr; }
+  .theme-stage { grid-template-columns: 1fr 160px; }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .top nav { display: none; }
+  .hero { padding-top: 28px; }
+  .hero::after { width: 380px; height: 380px; right: -140px; top: 10px; }
+  .lede { font-size: 18px; }
+  section.block { padding: 68px 0; }
+  .steps, .more, .notes { grid-template-columns: 1fr; }
+  .steps li { border-left: 0; border-top: 1px solid var(--line); }
+  .steps li:first-child { border-top: 0; }
+  .theme-stage { grid-template-columns: 1fr; }
+  .theme-stage .frame { display: none; }
+  .phone { max-width: 260px; margin-inline: auto; }
+  .theme-picker button { flex: 1 1 calc(50% - 10px); }
+}
+@media (prefers-reduced-motion: reduce) { html { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand display" href="./"><img id="brand-icon" src="assets/themes/missile-icon.svg" alt="">Nukarr</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#themes">Themes</a>
+    <a href="#install">Install</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <h1 class="display">Already streaming? <span>Nuke it.</span></h1>
+    <p class="lede">Nukarr checks your Radarr and Sonarr library against the streaming services you pay for, in your country.
+      Whatever is on both is <b>in the blast radius</b>: hold the button and the files are gone. A history keeps watch,
+      so the day a title leaves your services, it's one click to get it back.</p>
+    <div class="cmd">
+      <code id="cmd">curl -o compose.yaml https://raw.githubusercontent.com/carlovd1991/nukarr/main/compose-example.yaml &amp;&amp; mkdir data &amp;&amp; docker compose up -d</code>
+      <button class="copy" data-copy="cmd">Copy</button>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/carlovd1991/nukarr">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub</a>
+      <a class="btn" href="https://github.com/carlovd1991/nukarr/releases/latest">Latest release</a>
+    </div>
+    <div class="shot"><img id="hero-shot" src="assets/img/overview-missile.jpg" width="1600" height="1000"
+      alt="The Nukarr overview: 775 GB in the blast radius, a storage meter and the last nuked title"></div>
+  </div>
+</section>
+<div class="tape" aria-hidden="true"></div>
+
+<section class="block" id="how">
+  <div class="wrap">
+    <h2 class="display">How it works</h2>
+    <p class="intro">Four steps, and only one of them deletes anything. That one needs you.</p>
+    <ol class="steps">
+      <li><b>Fetch</b><p>Nukarr reads your movies from Radarr and your series from Sonarr, with size and, through Jellyfin or Plex, whether you watched them.</p></li>
+      <li><b>Check</b><p>Every title is looked up on TMDb (JustWatch data) for the country you pick. Anything on a service you pay for lands in the blast radius.</p></li>
+      <li><b>Hold</b><p>Select titles and hold the button for 1.5 seconds. Radarr and Sonarr delete them, files included. A short click does nothing.</p></li>
+      <li><b>Follow up</b><p>Every nuke goes into History. When a title leaves your services, you get a Re-add button and, if you like, a notification.</p></li>
+    </ol>
+
+    <div class="feature">
+      <div class="copytext">
+        <h3 class="display">Pick your targets</h3>
+        <p>Size, where it streams (with JustWatch links) and when you watched it. Filter on <i>Watched + on my services</i> for the safest picks, and ignore whatever you want to keep.</p>
+      </div>
+      <div class="frame"><img src="assets/img/movies.jpg" width="1600" height="1000" loading="lazy" alt="The movies list with three titles armed"></div>
+    </div>
+
+    <div class="feature">
+      <div class="copytext">
+        <h3 class="display">Hold to nuke</h3>
+        <p>A countdown, a deliberate hold, and then a flash. Nothing is ever deleted by a stray click, and nothing is deleted while you're not looking.</p>
+      </div>
+      <div class="pair">
+        <div class="frame"><img src="assets/img/hold.jpg" width="1600" height="1000" loading="lazy" alt="The nuke dialog with its countdown"></div>
+        <div class="frame"><img src="assets/img/blast.jpg" width="1600" height="1000" loading="lazy" alt="The blast flash over the movies list"></div>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="copytext">
+        <h3 class="display">History and re-add</h3>
+        <p>Where each title streamed when you nuked it, and where it streams now. The automatic check keeps that current. When a title leaves your services, pick a quality profile and root folder and it goes straight back into Radarr or Sonarr.</p>
+      </div>
+      <div class="frame"><img src="assets/img/history.jpg" width="1600" height="1000" loading="lazy" alt="The nuke history with re-add buttons"></div>
+    </div>
+
+    <div class="more">
+      <div><b>Stats</b><span>Titles nuked per month, space freed, and what happened next.</span></div>
+      <div><b>Storage meter</b><span>Free space, the blast radius, and free space after nuking it all.</span></div>
+      <div><b>Automatic check</b><span>Daily, weekly or any cron expression, explained in plain English as you type.</span></div>
+      <div><b>Notifications</b><span>New targets, re-add candidates and failed checks through ntfy.</span></div>
+      <div><b>Files left behind</b><span>After a nuke, Nukarr checks that the folder is really gone.</span></div>
+      <div><b>Your country</b><span>Any country TMDb knows, with services in their own logo colours.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="themes">
+  <div class="wrap">
+    <h2 class="display">Four themes</h2>
+    <p class="intro">Not another grey dashboard. Pick one in Settings and every device follows. Try them here: this page switches too.</p>
+    <div class="theme-picker" role="group" aria-label="Theme">
+      <button data-theme="missile" aria-pressed="true"><img src="assets/themes/missile-icon.svg" alt="">Missile<small>Western</small></button>
+      <button data-theme="raketa" aria-pressed="false"><img src="assets/themes/raketa-icon.svg" alt="">Raketa<small>Eurasian</small></button>
+      <button data-theme="daodan" aria-pressed="false"><img src="assets/themes/daodan-icon.svg" alt="">Daodan<small>Oriental</small></button>
+      <button data-theme="sarukh" aria-pressed="false"><img src="assets/themes/sarukh-icon.svg" alt="">Sarukh<small>Levant</small></button>
+    </div>
+    <div class="theme-stage">
+      <div class="frame"><img id="theme-shot" src="assets/img/overview-missile.jpg" width="1600" height="1000" loading="lazy" alt="The overview in the Missile theme"></div>
+      <div class="phone"><img id="theme-phone" src="assets/img/phone-missile.jpg" loading="lazy" alt="The overview on a phone in the Missile theme"></div>
+    </div>
+    <p class="theme-note" id="theme-note">Olive drab, hazard yellow and the white star.</p>
+  </div>
+</section>
+
+<section class="block" id="install">
+  <div class="wrap install">
+    <div>
+      <h2 class="display">Install</h2>
+      <p class="intro" style="margin-bottom:24px">A ready-made image for amd64 and arm64. All you need is Docker and the compose file.</p>
+      <ol>
+        <li><b>Make a folder</b> with a <code>data</code> folder in it. Nukarr runs as user 1000 and keeps everything there.</li>
+        <li><b>Get the compose file</b> and set your time zone in <code>TZ</code>.</li>
+        <li><b>Start it</b> and open <code>http://your-server:8000</code>. The setup code for your login is in <code>docker logs nukarr</code>.</li>
+        <li><b>Follow the wizard</b>: TMDb, country and services, Radarr/Sonarr, Jellyfin/Plex, notifications.</li>
+      </ol>
+      <p style="color:var(--ink-2);font-size:15px">You need Radarr and/or Sonarr and a free TMDb account. Unraid, Portainer, a reverse proxy or building it yourself: it's all in the <a href="https://github.com/carlovd1991/nukarr#install">README</a>.</p>
+    </div>
+<pre><span class="c"># compose.yaml</span>
+services:
+  nukarr:
+    image: ghcr.io/carlovd1991/nukarr:latest
+    container_name: nukarr
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: Europe/Amsterdam
+    security_opt:
+      - no-new-privileges:true
+
+<span class="c"># update</span>
+docker compose pull &amp;&amp; docker compose up -d</pre>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap notes">
+    <div><h3>It never acts on its own</h3><p>No automatic nuking, no automatic re-adding. Streaming data is right almost all the time, but not always, so a person makes the call.</p></div>
+    <div><h3>Built with AI, openly</h3><p>Nukarr is co-created with AI: code, fixes, reviews and the repo. What it does and how it looks are my choices, and it runs on my own server every day.</p></div>
+    <div><h3>Your keys stay home</h3><p>One login, a setup code for the first account, and saved keys only ever go to the server they belong to. Found a problem? <a href="https://github.com/carlovd1991/nukarr/security">Report it privately</a>.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="links"><a href="https://github.com/carlovd1991/nukarr/blob/main/LICENSE">MIT license</a> <a href="https://github.com/carlovd1991/nukarr/issues">Issues and ideas</a> <a href="https://github.com/carlovd1991/nukarr/blob/main/CHANGELOG.md">Changelog</a></span>
+    <span>Not affiliated with TMDb, JustWatch, Radarr, Sonarr, Jellyfin or Plex. Uses the TMDb API but is not endorsed or certified by TMDb.</span>
+  </div>
+</footer>
+
+<script>
+const THEMES = {
+  missile: "Olive drab, hazard yellow and the white star.",
+  raketa: "Dark grey, desert beige, the red star and hard edges.",
+  daodan: "Lacquer red, gold, the faceted star and cut corners.",
+  sarukh: "Near-black, pale gold, the star within two arcs and arched tops.",
+};
+function setTheme(t) {
+  if (!THEMES[t]) return;
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll(".theme-picker button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === t)));
+  const name = t[0].toUpperCase() + t.slice(1);
+  for (const [id, src, alt] of [["theme-shot", `overview-${t}.jpg`, `The overview in the ${name} theme`],
+                                ["theme-phone", `phone-${t}.jpg`, `The overview on a phone in the ${name} theme`],
+                                ["hero-shot", `overview-${t}.jpg`, null]]) {
+    const img = document.getElementById(id);
+    img.src = `assets/img/${src}`;
+    if (alt) img.alt = alt;
+  }
+  document.getElementById("brand-icon").src = `assets/themes/${t}-icon.svg`;
+  document.getElementById("theme-note").textContent = THEMES[t];
+  try { localStorage.setItem("nukarr-site-theme", t); } catch {}
+}
+document.querySelectorAll(".theme-picker button").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.theme)));
+try { const t = localStorage.getItem("nukarr-site-theme"); if (t && t !== "missile") setTheme(t); } catch {}
+
+document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent);
+    btn.textContent = "Copied";
+  } catch { btn.textContent = "Select it"; }
+  setTimeout(() => (btn.textContent = "Copy"), 1600);
+}));
+</script>
+</body>
+</html>
