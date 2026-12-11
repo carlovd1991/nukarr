@@ -1364,7 +1364,33 @@ function scheduleText(n) {
 }
 
 // ── Setup wizard ─────────────────────────────────────────────────────────────
+// Small, drawn previews of each theme for the setup wizard (no screenshots needed)
+const THEME_PREVIEW = {
+  missile: { bg: "#252a21", panel: "#2e3429", rail: "#191d16", ink: "#ece8d6", signal: "#f2c230", font: "Stencil", radius: "4px",
+             tape: "repeating-linear-gradient(-45deg,#f2c230 0 5px,#121410 5px 10px)" },
+  raketa:  { bg: "#232528", panel: "#2c2f33", rail: "#17181a", ink: "#ebe8e1", signal: "#d4c29a", font: "Russo One", radius: "1px",
+             tape: "repeating-linear-gradient(90deg,#c8102e 0 9px,#ebe8e1 9px 18px)" },
+  daodan:  { bg: "#211816", panel: "#2b201d", rail: "#170f0d", ink: "#f1e6cf", signal: "#ebc03a", font: "ZCOOL QingKe HuangYou", radius: "0",
+             tape: "repeating-linear-gradient(115deg,#b51f17 0 18px,#ebc03a 18px 21px)" },
+  sarukh:  { bg: "#151515", panel: "#1d1d1d", rail: "#0e0e0e", ink: "#efece4", signal: "#d6c38f", font: "El Messiri", radius: "6px 6px 1px 1px",
+             tape: "url('/themes/sarukh-rule.svg') 0 0 / 28px 5px repeat-x" },
+};
+const themeCards = (current) => THEMES.map(([id, name, note]) => {
+  const t = THEME_PREVIEW[id];
+  const vars = `--p-bg:${t.bg};--p-panel:${t.panel};--p-rail:${t.rail};--p-ink:${t.ink};--p-signal:${t.signal};--p-font:'${t.font}';--p-radius:${t.radius};--p-tape:${t.tape};--p-star:url('/themes/${id}-star.svg')`;
+  return `<label class="theme-card" style="${vars}">
+      <input type="radio" name="ui.theme" value="${id}" ${id === current ? "checked" : ""}>
+      <span class="tp" aria-hidden="true">
+        <span class="tp-rail"><img src="/themes/${id}-icon.svg" alt=""><i class="on"></i><i></i><i></i><i></i></span>
+        <span class="tp-main"><b>775<small>GB</small></b><i></i><i class="short"></i><em></em></span>
+        <span class="tp-star"></span><span class="tp-tape"></span>
+      </span>
+      <span class="tp-name"><b>${esc(name)}</b><small>${esc(note)}</small></span>
+    </label>`;
+}).join("");
+
 const STEPS = [
+  { id: "theme", title: "Theme", optional: false },
   { id: "tmdb", title: "TMDb", optional: false },
   { id: "country", title: "Country & services", optional: false },
   { id: "arr", title: "Radarr & Sonarr", optional: false },
@@ -1391,9 +1417,10 @@ async function viewSetup() {
   const form = () => {
     const body = { readd: {}, ntfy: { events: {} } };
     for (const el of $$("#wz input, #wz select")) {
-      if (!el.name) continue;
+      if (!el.name || (el.type === "radio" && !el.checked)) continue;
       const v = el.type === "checkbox" ? el.checked : el.value;
-      if (el.name.startsWith("readd.")) body.readd[el.name.slice(6)] = v;
+      if (el.name.startsWith("ui.")) body.ui = { ...body.ui, [el.name.slice(3)]: v };
+      else if (el.name.startsWith("readd.")) body.readd[el.name.slice(6)] = v;
       else if (el.name.startsWith("ntfy.events.")) body.ntfy.events[el.name.slice(12)] = v;
       else if (el.name.startsWith("ntfy.")) body.ntfy[el.name.slice(5)] = v;
       else body[el.name] = v;
@@ -1422,7 +1449,10 @@ async function viewSetup() {
   };
 
   let body = "", test = "";
-  if (step.id === "tmdb") {
+  if (step.id === "theme") {
+    body = `<p>Pick a look. It changes right away, and you can switch any time under Settings → Appearance.</p>
+      <div class="theme-cards" role="radiogroup" aria-label="Theme">${themeCards(document.documentElement.dataset.theme || s.ui?.theme)}</div>`;
+  } else if (step.id === "tmdb") {
     body = `<p>Nukarr asks <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDb</a> where each of your titles streams.
       Create a free account and copy the <b>API Read Access Token</b> from
       <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Settings → API</a>.</p>
@@ -1477,6 +1507,7 @@ async function viewSetup() {
     const ok = (v) => (v ? '<span class="ok">✓</span>' : '<span class="muted">–</span>');
     body = `<p>Nukarr is armed. You can change all of this later in Settings and Services.</p>
       <ul class="results">
+        <li><b>Theme</b><span>${esc((THEMES.find(([id]) => id === s.ui?.theme) || THEMES[0])[1])}</span></li>
         <li><b>TMDb</b>${ok(s.tmdb_key)}</li>
         <li><b>Country</b><span>${esc(s.region)}</span></li>
         <li><b>Radarr</b>${ok(s.radarr_url)}</li><li><b>Sonarr</b>${ok(s.sonarr_url)}</li>
@@ -1535,6 +1566,7 @@ async function viewSetup() {
 
   // ── step specifics
   guardSecrets();
+  if (step.id === "theme") $$("[name='ui.theme']").forEach((r) => r.addEventListener("change", () => applyTheme(r.value)));
   if (step.id === "tmdb") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["TMDb"]));
   if (step.id === "arr") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["Radarr", "Sonarr"]));
   if (step.id === "media") $("#wz-test").addEventListener("click", (e) => testConn(e.currentTarget, ["Jellyfin", "Plex"]));
@@ -1777,9 +1809,10 @@ async function viewSettings() {
   const collect = () => {
     const body = { readd: {}, ntfy: { events: {} } };
     for (const el of $$("#form input, #form select")) {
-      if (!el.name) continue;
+      if (!el.name || (el.type === "radio" && !el.checked)) continue;
       const v = el.type === "checkbox" ? el.checked : el.value;
-      if (el.name.startsWith("readd.")) body.readd[el.name.slice(6)] = v;
+      if (el.name.startsWith("ui.")) body.ui = { ...body.ui, [el.name.slice(3)]: v };
+      else if (el.name.startsWith("readd.")) body.readd[el.name.slice(6)] = v;
       else if (el.name.startsWith("ntfy.events.")) body.ntfy.events[el.name.slice(12)] = v;
       else if (el.name.startsWith("ntfy.")) body.ntfy[el.name.slice(5)] = v;
       else body[el.name] = v;
