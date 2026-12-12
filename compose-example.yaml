@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000" # change the left number to use another port on your server
+      # Behind a reverse proxy: remove ports: and let the proxy reach the container over its network,
+      # or use "127.0.0.1:8000:8000" so only the server itself can reach it
     volumes:
       - ./data:/data # settings, history and the last fetch; must be writable for user 1000
     environment:
@@ -18,7 +20,14 @@ services:
       # Optional: set the login here instead of creating it with the setup code on the first visit
       # NUKARR_USERNAME: admin
       # NUKARR_PASSWORD: change-me
+      # NUKARR_PASSWORD_FILE: /run/secrets/nukarr_password # instead of NUKARR_PASSWORD
     # Optional: run as another user if ./data belongs to someone else (check with: ls -n)
     # user: "1001:1001"
     security_opt:
       - no-new-privileges:true
+    # Optional extra hardening:
+    # read_only: true
+    # tmpfs: [/tmp]
+    # cap_drop: [ALL]
+    # mem_limit: 512m
+    # pids_limit: 128

@@ -348,6 +348,10 @@ def backup_history() -> dict:
         path = BACKUP_DIR / name
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(h, indent=2, ensure_ascii=False), encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)  # only the container user can read it, like config.json
+        except OSError:
+            pass
         tmp.replace(path)
         if len(json.loads(path.read_text(encoding="utf-8"))) != len(h):  # read back before anyone relies on it
             raise APIError("The backup could not be verified.")
@@ -1163,8 +1167,8 @@ async def plex_refresh(cfg: dict) -> tuple[bool, str]:
     last = ""
     for attempt in (base, base + ":32400"):
         try:
-            r = await client().get(f"{attempt}/library/sections/all/refresh",
-                                   params={"X-Plex-Token": (cfg.get("plex_token") or "").strip()}, timeout=15)
+            r = await client().get(f"{attempt}/library/sections/all/refresh", timeout=15,  # token in a header, not in logs
+                                   headers={"X-Plex-Token": (cfg.get("plex_token") or "").strip()})
             if r.status_code in (200, 204):
                 return True, "Library update started"
             last = f"HTTP {r.status_code}"

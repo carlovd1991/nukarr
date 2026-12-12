@@ -204,8 +204,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.18.0`) and as its minor version
-(`2.18`). Pin `:2.18` in `compose.yaml` to get fixes but no new features. Building it yourself:
+Every release is published as `latest`, as its version (`2.19.0`) and as its minor version
+(`2.19`). Pin `:2.19` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
 The app loads its scripts and styles with a fingerprint of their contents in the address, so
@@ -220,6 +220,7 @@ Everything is set in the app (wizard, **Settings**, **Services**). Keys and toke
 |---|---|---|
 | `TZ` | `Etc/UTC` | time zone for dates and the automatic check |
 | `NUKARR_USERNAME`, `NUKARR_PASSWORD` | – | fix the login in the environment instead of creating it in the app |
+| `NUKARR_PASSWORD_FILE` | – | instead of `NUKARR_PASSWORD`: a file with the password on its first line, e.g. a Docker secret |
 | `NUKARR_DATA_DIR` | `/data` | data folder |
 | `NUKARR_TMDB_BASE`, `NUKARR_TMDB_IMG` | TMDb | only for testing against a fake TMDb |
 
@@ -269,16 +270,23 @@ Want it anyway? Feel free to fork Nukarr and build it yourself.
 
 - One account; the password is stored as a scrypt hash, sessions are signed cookies (90 days).
 - Creating that account needs a one-time setup code from the container log, unless the login is
-  set with `NUKARR_USERNAME`/`NUKARR_PASSWORD`.
+  set with `NUKARR_USERNAME`/`NUKARR_PASSWORD` (or `NUKARR_PASSWORD_FILE`).
 - Saved keys and tokens only go to the server they were saved for. Point an address at another
   host and the key has to be typed again; the server refuses to send the saved one there.
-- At most 10 failed logins per 10 minutes.
+- At most 10 failed logins per 10 minutes. Turn on the **Failed sign-ins** notification to hear
+  about it when that limit is hit, and **Nukes** to get a message every time titles are nuked.
+- Requests have a size limit and passwords a maximum length, so nobody can tie the server up
+  before signing in. A wrong username takes as long to refuse as a wrong password.
+- Backups are only readable by the container user, like `config.json`. Imported history keeps
+  only web addresses as posters.
 - Nuking needs a deliberate 1.5-second hold; clearing the history needs a fresh backup and two
   confirmations, and the server refuses to clear without that backup.
 - After nuking, Nukarr checks that Radarr/Sonarr really removed the folder and warns if files
   were left behind.
 - Images from TMDb are only decoded as PNG or JPEG, with size limits. Dependencies are watched
   by Dependabot.
+- Each image comes with a signed build provenance attestation; see [SECURITY.md](SECURITY.md) to
+  verify it, and for tips on exposing Nukarr safely.
 
 ## Development
 

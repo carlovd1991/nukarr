@@ -1535,7 +1535,7 @@ async function viewSetup() {
       <div class="fieldset">${field("ntfy.url", "ntfy server", n.url, { ph: "https://ntfy.sh", mode: "url" })}${field("ntfy.topic", "Topic", n.topic, { ph: "nukarr-x7k2q9" })}
         ${field("ntfy_token", "Access token (optional)", s.ntfy_token, { type: "password", wide: true, hint: "For a protected topic: a token (tk_…) or username:password." })}</div>
       <h3 class="sub-title">Notify me about</h3><div class="checks">
-        ${[["new_targets", "New targets"], ["readd", "Re-add candidates"], ["summary", "Blast radius summary"], ["errors", "Failed checks"], ["nuked", "Nukes"]]
+        ${[["new_targets", "New targets"], ["readd", "Re-add candidates"], ["summary", "Blast radius summary"], ["errors", "Failed checks"], ["nuked", "Nukes"], ["logins", "Failed sign-ins"]]
           .map(([k, l]) => `<label class="check-row"><input type="checkbox" name="ntfy.events.${k}" ${n.events[k] ? "checked" : ""}><span><b>${l}</b></span></label>`).join("")}</div>`;
     test = "Send test notification";
   } else if (step.id === "schedule") {
@@ -1775,6 +1775,7 @@ async function viewSettings() {
     ["summary", "Blast radius summary", "Total space you can nuke, after every check. Skipped when there is nothing to nuke."],
     ["errors", "Failed checks", "Radarr, Sonarr or TMDb could not be reached."],
     ["nuked", "Nukes", "Every time you nuke titles, with the space freed."],
+    ["logins", "Failed sign-ins", "Ten wrong passwords or setup codes within 10 minutes. At most once an hour."],
   ];
   $("#view").innerHTML = `
     <header class="page-head"><div><h1 class="page-title">Settings</h1>

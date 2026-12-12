@@ -19,7 +19,7 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 NTFY_DEFAULTS = {
     "url": "https://ntfy.sh", "topic": "",
     "schedule": "off", "weekday": 0, "time": "09:00", "cron": "0 9 * * 1", "priority": 3,
-    "events": {"new_targets": True, "readd": True, "summary": False, "nuked": False, "errors": True},
+    "events": {"new_targets": True, "readd": True, "summary": False, "nuked": False, "errors": True, "logins": False},
 }
 
 public_base = ""  # remembered from requests, for the links in notifications
@@ -111,6 +111,23 @@ def nuked(cfg: dict, items: list[dict]) -> None:
         cfg, title, _lines([f"{i['title']} ({i['year']})" for i in items]), ["boom"], click="#/history"))
     core._tasks.add(task)
     task.add_done_callback(core._tasks.discard)
+
+
+loop: asyncio.AbstractEventLoop | None = None  # set at startup; sign-in runs in a worker thread
+_last_login_alert = 0.0
+
+
+def failed_logins(cfg: dict, attempts: int) -> None:
+    """Called from the sign-in route when wrong passwords pile up; at most one message an hour."""
+    global _last_login_alert
+    now = datetime.now().timestamp()
+    if not enabled(cfg, "logins") or now - _last_login_alert < 3600 or loop is None:
+        return
+    _last_login_alert = now
+    asyncio.run_coroutine_threadsafe(send_quietly(
+        cfg, "Failed sign-ins on Nukarr",
+        f"{attempts} wrong passwords or setup codes in the last 10 minutes, so sign-in is paused for 10 minutes. "
+        "If that wasn't you, someone is trying to get in.", ["warning"], priority=4), loop)
 
 
 # ── Automatic check ───────────────────────────────────────────────────────────

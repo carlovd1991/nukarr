@@ -22,7 +22,7 @@ from .core import (
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.18.0")
+VERSION = os.environ.get("NUKARR_VERSION", "2.19.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -53,6 +53,7 @@ def _announce_setup_code() -> None:
 
 @app.on_event("startup")
 async def _background():
+    notify.loop = asyncio.get_running_loop()
     _announce_setup_code()
     core.refresh_logo_colors_soon()
     task = asyncio.create_task(notify.scheduler())
@@ -81,9 +82,27 @@ def _check_pw(pw: str, stored: str) -> bool:
         return False
 
 
+MAX_PASSWORD = 1024  # longer passwords are refused before scrypt runs
+_DUMMY_HASH = ""     # scrypt runs for unknown usernames too, so timing says nothing
+
+
+def _env_password() -> str | None:
+    """NUKARR_PASSWORD, or the first line of the file in NUKARR_PASSWORD_FILE (Docker secrets)."""
+    pw = os.environ.get("NUKARR_PASSWORD")
+    if pw:
+        return pw
+    path = os.environ.get("NUKARR_PASSWORD_FILE")
+    if path:
+        try:
+            return Path(path).read_text(encoding="utf-8").splitlines()[0] or None
+        except (OSError, IndexError):
+            return None
+    return None
+
+
 def _credentials() -> tuple[str, str]:
-    """Username + hash; NUKARR_USERNAME/NUKARR_PASSWORD in the compose file win."""
-    env_user, env_pw = os.environ.get("NUKARR_USERNAME"), os.environ.get("NUKARR_PASSWORD")
+    """Username + hash; NUKARR_USERNAME with NUKARR_PASSWORD(_FILE) in the compose file win."""
+    env_user, env_pw = os.environ.get("NUKARR_USERNAME"), _env_password()
     if env_user and env_pw:
         return env_user, "env:" + env_pw
     a = load_config()["auth"]
@@ -91,12 +110,26 @@ def _credentials() -> tuple[str, str]:
 
 
 def _verify(user: str, pw: str) -> bool:
+    global _DUMMY_HASH
+    if len(pw) > MAX_PASSWORD:
+        return False
     u, stored = _credentials()
-    if not u or not stored or not hmac.compare_digest(user.strip().lower(), u.strip().lower()):
+    if not u or not stored or not hmac.compare_digest(user.strip().lower().encode(), u.strip().lower().encode()):
+        _DUMMY_HASH = _DUMMY_HASH or _hash_pw("nukarr")
+        _check_pw(pw, _DUMMY_HASH)
         return False
     if stored.startswith("env:"):
-        return hmac.compare_digest(pw, stored[4:])
+        return hmac.compare_digest(pw.encode(), stored[4:].encode())
     return _check_pw(pw, stored)
+
+
+def _check_new_login(username: str, pw: str) -> None:
+    if not username or len(pw) < 8:
+        raise HTTPException(400, "Choose a username and a password of at least 8 characters.")
+    if "|" in username or len(username) > 100:
+        raise HTTPException(400, "Use a username of at most 100 characters, without |.")
+    if len(pw) > MAX_PASSWORD:
+        raise HTTPException(400, f"Use a password of at most {MAX_PASSWORD} characters.")
 
 
 def _sign(payload: str) -> str:
@@ -136,9 +169,21 @@ def _set_cookie(resp: Response, request: Request, user: str):
 OPEN_PATHS = {"/api/health", "/api/auth/status", "/api/auth/login", "/api/auth/setup"}
 
 
+# Request bodies: generous limits, so nothing that works today is refused
+BODY_LIMITS = {"/api/history/import": 50 * 2**20, "/api/auth/login": 16 * 2**10, "/api/auth/setup": 16 * 2**10}
+BODY_LIMIT = 2 * 2**20
+
+
 @app.middleware("http")
 async def auth_guard(request: Request, call_next):
     path = request.url.path
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        try:
+            size = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            size = 0
+        if size > BODY_LIMITS.get(path, BODY_LIMIT):
+            return JSONResponse({"detail": "Request too large."}, status_code=413)
     if path.startswith("/api/") and path not in OPEN_PATHS:
         if not _session_user(request.cookies.get(COOKIE)):
             return JSONResponse({"detail": "Not signed in"}, status_code=401)
@@ -179,11 +224,12 @@ def auth_setup(request: Request, body: dict = Body(...)):
         _announce_setup_code()
     if not hmac.compare_digest(code, _setup_code.replace("-", "")):
         _failed_logins.append(now)
+        if len(_failed_logins) >= 10:
+            notify.failed_logins(load_config(), len(_failed_logins))
         raise HTTPException(403, "Wrong setup code. It's in the container log: docker logs nukarr")
     username = (body.get("username") or "").strip()
     pw = body.get("password") or ""
-    if not username or len(pw) < 8:
-        raise HTTPException(400, "Choose a username and a password of at least 8 characters.")
+    _check_new_login(username, pw)
     cfg = load_config()
     cfg["auth"]["username"], cfg["auth"]["password_hash"] = username, _hash_pw(pw)
     save_config(cfg)
@@ -202,6 +248,8 @@ def auth_login(request: Request, body: dict = Body(...)):
     user, pw = (body.get("username") or "").strip(), body.get("password") or ""
     if not _verify(user, pw):
         _failed_logins.append(now)
+        if len(_failed_logins) >= 10:
+            notify.failed_logins(load_config(), len(_failed_logins))
         raise HTTPException(401, "Wrong username or password.")
     resp = JSONResponse({"ok": True})
     _set_cookie(resp, request, _credentials()[0])
@@ -225,6 +273,8 @@ def change_password(request: Request, body: dict = Body(...)):
     new = body.get("new") or ""
     if len(new) < 8:
         raise HTTPException(400, "Use at least 8 characters.")
+    if len(new) > MAX_PASSWORD:
+        raise HTTPException(400, f"Use at most {MAX_PASSWORD} characters.")
     cfg = load_config()
     cfg["auth"]["password_hash"] = _hash_pw(new)
     save_config(cfg)
@@ -445,6 +495,9 @@ def import_history(body: list = Body(...)):
     if not all(isinstance(e, dict) and e.get("title") for e in body):
         raise HTTPException(400, "This is not a Nukarr history.json file.")
     body = core.norm_history(body)  # older exports use Film/Serie
+    for e in body:  # a poster is only ever a web address; anything else is dropped
+        if "poster" in e and not (isinstance(e["poster"], str) and e["poster"].startswith(("https://", "http://"))):
+            e.pop("poster")
     h = load_history()
     known = {entry_id(e) for e in h}
     new = [e for e in body if entry_id(e) not in known]

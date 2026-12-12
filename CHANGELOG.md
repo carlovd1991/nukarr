@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.19.0 — 2026-12-12
+Security hardening. Nothing changes for existing installs: logins, sessions, settings and
+notifications keep working as before.
+- **Failed sign-ins notification** (off by default): a message when 10 wrong passwords or setup
+  codes arrive within 10 minutes, at most once an hour. Together with the existing **Nukes**
+  notification you hear about sign-in attempts and every nuke.
+- **`NUKARR_PASSWORD_FILE`**: read the password for the environment login from a file, such as a
+  Docker secret, instead of `NUKARR_PASSWORD`.
+- Requests have a size limit (generous, so nothing that works today is refused) and passwords a
+  maximum length of 1024 characters, so nobody can tie the server up before signing in.
+- A wrong username takes as long to refuse as a wrong password. Passwords with special characters
+  in `NUKARR_PASSWORD` no longer cause an error. New usernames can't contain `|`.
+- The Plex token goes in a header when Nukarr asks Plex to update its library, so it stays out of
+  access logs.
+- New history backups are readable only by the container user, like `config.json`.
+- Imported history keeps posters only when they're web addresses.
+- SECURITY.md: how to verify the image's signed provenance, how to keep Nukarr off the open
+  internet, port binding behind a reverse proxy, and backups of `data/`. `compose-example.yaml`
+  has commented lines for extra container hardening.
+
 ## 2.18.0 — 2026-12-11
 - **Settings → Theme** (was Appearance) shows the four themes as the same previews as the setup
   wizard instead of a dropdown. On phones the selected one shows its description.
