@@ -19,7 +19,7 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 NTFY_DEFAULTS = {
     "url": "https://ntfy.sh", "topic": "",
     "schedule": "off", "weekday": 0, "time": "09:00", "cron": "0 9 * * 1", "priority": 3,
-    "events": {"new_targets": True, "readd": True, "summary": False, "nuked": False, "errors": True, "logins": False},
+    "events": {"new_targets": True, "readd": True, "summary": False, "nuked": False, "errors": True, "logins": False, "backups": False},
 }
 
 public_base = ""  # remembered from requests, for the links in notifications

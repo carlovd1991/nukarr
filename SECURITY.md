@@ -39,7 +39,9 @@ gh attestation verify oci://ghcr.io/carlovd1991/nukarr:latest -R carlovd1991/nuk
   server itself with `127.0.0.1:8000:8000`. Otherwise anyone on your network can go around the
   proxy.
 - **Keys and tokens are stored in `data/config.json`**, readable only by the container user. Keep
-  that folder private, and encrypt any backup of it that leaves the server.
+  that folder private, and encrypt any backup of it that leaves the server. History backups in
+  `data/backups` (and the automatic ones in `data/backups/auto`) hold no keys, and are also
+  readable only by the container user.
 - **Give Nukarr API keys only for the Radarr and Sonarr instances it should manage.** Nuking
   deletes files through them.
 - **Turn on the Failed sign-ins and Nukes notifications** (Settings → Notifications) so you hear

@@ -259,6 +259,22 @@ h1, h2, h3 { margin: 0; line-height: 1.05; }
   background: var(--panel-2); border-radius: 8px; }
 .backups li span { display: grid; gap: 2px; }
 .backups small { color: var(--ink-3); }
+/* Backups: folder box, stat tiles, Auto/Manual labels */
+.bk-folder { display: flex; gap: 12px; align-items: center; background: var(--silo); color: var(--silo-ink);
+  border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+.bk-folder svg { width: 20px; height: 20px; flex: none; color: var(--signal); }
+.bk-folder span { display: grid; gap: 2px; min-width: 0; }
+.bk-folder code { font-weight: 700; color: var(--silo-ink); overflow-wrap: anywhere; }
+.bk-folder small { color: var(--silo-ink-2); font-size: 12.5px; line-height: 1.45; }
+.bk-folder small code { font-weight: 700; }
+.dialog .bk-folder { margin-top: 0; }
+.bk-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bk-stats .tile { padding: 12px 14px; gap: 2px; }
+.bk-stats .tile > b { font-size: 24px; }
+.backups li span.bk-tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; margin-left: 6px;
+  border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); vertical-align: 1px; }
+.backups li span.bk-tag.auto { border-color: var(--signal); color: var(--signal); }
+#bk-fields.is-off { opacity: .55; }
 
 /* Stats */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 16px; }

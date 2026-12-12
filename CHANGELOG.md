@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.20.0 — 2026-12-12
+- **Automatic backups** of History, on by default: every day at 03:00 into
+  `data/backups/auto`. Choose daily, weekly or a cron expression (with the same live translation
+  and examples as the automatic check), how many backups to keep (30 by default, 1 to 365; the
+  oldest automatic backup goes when a new one arrives) and whether to skip a backup when History
+  hasn't changed (on by default). Set it in **Settings → Backups**.
+- **History → Backups** shows the folder, the number of backups (automatic and manual), the most
+  recent one with its number of titles, when the next one runs and the space used. Each backup is
+  labelled *Auto* or *Manual*, and **Back up now** makes one by hand.
+- New **Automatic backups** notification (off by default): a message for every automatic backup.
+  A failed backup is also sent when **Failed checks** is on.
+- Nothing changes for existing backups: those from Clear history and Back up now stay in
+  `data/backups` and are never removed. Restore works for both kinds.
+- **Test all** moved up in Settings, right under the servers it tests. **Save settings** stays at
+  the bottom and saves the whole form, backups included.
+- **Backups** and **Clear history** in History are now regular buttons, like the export and
+  import buttons next to them. README, SECURITY.md, website and the History screenshot updated.
+
 ## 2.19.0 — 2026-12-12
 Security hardening. Nothing changes for existing installs: logins, sessions, settings and
 notifications keep working as before.

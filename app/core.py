@@ -4,7 +4,8 @@ All data lives in one folder (DATA_DIR, /data in Docker):
   config.json    settings (servers, keys, country, services, re-add, ntfy, login)
   history.json   nuke history (the "deleted_at" key name is kept for older exports)
   library.json   last fetch of Radarr and Sonarr (so lists survive a restart)
-  backups/       history backups, one per "Clear history"
+  backups/       history backups, one per "Clear history" or "Back up now"
+  backups/auto/  automatic history backups (the oldest go when the limit is reached)
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ DATA_DIR = Path(os.environ.get("NUKARR_DATA_DIR", "/data")).resolve()
 CONFIG_FILE = DATA_DIR / "config.json"
 HISTORY_FILE = DATA_DIR / "history.json"
 BACKUP_DIR = DATA_DIR / "backups"
+AUTO_BACKUP_DIR = BACKUP_DIR / "auto"
 LIBRARY_FILE = DATA_DIR / "library.json"
 POSTER_FILE = DATA_DIR / "posters.json"
 POSTER_BASE = "https://image.tmdb.org/t/p/w342"
@@ -336,16 +338,18 @@ def poster_of(obj: dict) -> str | None:
 
 
 # ── History backups ───────────────────────────────────────────────────────────
-_BACKUP_NAME = re.compile(r"^history-\d{8}-\d{6}\.json$")
+_BACKUP_NAME = re.compile(r"^(auto/)?history-\d{8}-\d{6}\.json$")
 
 
-def backup_history() -> dict:
-    """Write the current history to data/backups/history-YYYYmmdd-HHMMSS.json."""
+def backup_history(folder: Path | None = None) -> dict:
+    """Write the current history to data/backups/history-YYYYmmdd-HHMMSS.json
+    (or data/backups/auto/ for automatic backups)."""
+    folder = folder or BACKUP_DIR
     with _lock:
         h = load_history()
-        BACKUP_DIR.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         name = datetime.now().strftime("history-%Y%m%d-%H%M%S.json")
-        path = BACKUP_DIR / name
+        path = folder / name
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(h, indent=2, ensure_ascii=False), encoding="utf-8")
         try:
@@ -355,20 +359,29 @@ def backup_history() -> dict:
         tmp.replace(path)
         if len(json.loads(path.read_text(encoding="utf-8"))) != len(h):  # read back before anyone relies on it
             raise APIError("The backup could not be verified.")
-    return {"name": name, "count": len(h)}
+    rel = name if folder == BACKUP_DIR else f"{folder.name}/{name}"
+    return {"name": rel, "count": len(h)}
+
+
+def _backup_files() -> list[tuple[Path, str]]:
+    """(path, 'manual' | 'auto') for every backup file, newest first."""
+    out = []
+    for folder, kind in ((BACKUP_DIR, "manual"), (AUTO_BACKUP_DIR, "auto")):
+        if folder.is_dir():
+            out += [(p, kind) for p in folder.glob("history-*.json") if _BACKUP_NAME.match(p.name)]
+    return sorted(out, key=lambda x: x[0].name, reverse=True)
 
 
 def history_backups() -> list[dict]:
-    if not BACKUP_DIR.is_dir():
-        return []
     out = []
-    for p in sorted(BACKUP_DIR.glob("history-*.json"), reverse=True):
+    for p, kind in _backup_files():
         try:
             count = len(json.loads(p.read_text(encoding="utf-8")))
+            size = p.stat().st_size
         except (OSError, ValueError):
             continue
-        out.append({"name": p.name, "count": count,
-                    "at": datetime.strptime(p.name[8:23], "%Y%m%d-%H%M%S").strftime("%Y-%m-%d %H:%M:%S")})
+        out.append({"name": p.name if kind == "manual" else f"auto/{p.name}", "count": count, "kind": kind,
+                    "size": size, "at": datetime.strptime(p.name[8:23], "%Y%m%d-%H%M%S").strftime("%Y-%m-%d %H:%M:%S")})
     return out
 
 

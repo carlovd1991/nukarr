@@ -16,13 +16,13 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import core, insights, notify
+from . import backups, core, insights, notify
 from .core import (
     APIError, SECRET_KEYS, URL_KEYS, all_providers, badge_colors, entry_id, item_key, jobs,
     library_keys, load_config, load_history, load_library, save_config, save_history,
 )
 
-VERSION = os.environ.get("NUKARR_VERSION", "2.19.0")
+VERSION = os.environ.get("NUKARR_VERSION", "2.20.0")
 STATIC_DIR = Path(os.environ.get("NUKARR_STATIC_DIR", Path(__file__).parent / "static"))
 
 app = FastAPI(title="Nukarr", docs_url=None, redoc_url=None, openapi_url=None)
@@ -56,8 +56,9 @@ async def _background():
     notify.loop = asyncio.get_running_loop()
     _announce_setup_code()
     core.refresh_logo_colors_soon()
-    task = asyncio.create_task(notify.scheduler())
-    core._tasks.add(task)
+    for loop_fn in (notify.scheduler, backups.scheduler):
+        task = asyncio.create_task(loop_fn())
+        core._tasks.add(task)
 
 
 @app.on_event("shutdown")
@@ -447,7 +448,7 @@ def history_backup():
 
 @app.get("/api/history/backups")
 def history_backups():
-    return {"backups": core.history_backups()}
+    return {"backups": core.history_backups(), "status": backups.status()}
 
 
 @app.delete("/api/history")
@@ -596,6 +597,7 @@ def get_settings():
     out["region"] = core.region(cfg)
     out["setup_done"] = bool(cfg.get("setup_done"))
     out["schedule"] = notify.status(cfg)
+    out["backups"] = backups.status(cfg)
     out["username"] = _credentials()[0]
     out["env_login"] = _credentials()[1].startswith("env:")
     out["version"] = VERSION
@@ -647,6 +649,11 @@ def _merged_settings(body: dict) -> dict:
             cfg["ntfy"] = notify.clean(body["ntfy"], notify.settings(cfg))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
+    if isinstance(body.get("backups"), dict):
+        try:
+            cfg["backups"] = backups.clean(body["backups"], backups.settings(cfg))
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
     # Saved keys that were not typed again (the form sends the mask) stay with their own server
     for url_key, (key, label) in SECRET_FOR_URL.items():
         if body.get(key) in (None, SECRET_MASK):
@@ -659,6 +666,7 @@ def _merged_settings(body: dict) -> dict:
 @app.put("/api/settings")
 async def put_settings(body: dict = Body(...)):
     old = notify.settings()
+    old_bk = backups.settings()
     old_region = core.region(load_config())
     cfg = _merged_settings(body)
     save_config(cfg)
@@ -667,6 +675,9 @@ async def put_settings(body: dict = Body(...)):
     new = notify.settings(cfg)
     if any(old[k] != new[k] for k in ("schedule", "weekday", "time", "cron")):
         notify._save_state(armed=None)  # the new schedule starts counting from now
+    new_bk = backups.settings(cfg)
+    if any(old_bk[k] != new_bk[k] for k in ("enabled", "schedule", "weekday", "time", "cron")):
+        notify._save_state(backup_armed=None)
     return get_settings()
 
 

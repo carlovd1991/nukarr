@@ -734,15 +734,37 @@ async function clearHistory(count) {
 }
 
 async function showBackups() {
-  let list;
-  try { list = (await api("/api/history/backups")).backups; } catch (e) { toast(e.message, "bad"); return; }
+  let data;
+  try { data = await api("/api/history/backups"); } catch (e) { toast(e.message, "bad"); return; }
+  const { backups: list, status: st } = data;
+  const latest = st.latest;
+  const next = st.settings.enabled && st.next ? whenParts(st.next) : null;
+  const tile = (label, value, sub) => `<div class="tile"><span>${label}</span><b>${esc(value)}</b><small>${sub}</small></div>`;
+  const last = latest ? whenParts(latest.at.slice(0, 16)) : null;
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   openDialog(`
     <h2>History backups</h2>
-    ${list.length ? `<p class="muted">Nukarr saves one every time you clear the history. Restoring adds the entries back; titles nuked since then stay.</p>
-    <ul class="backups">${list.map((b) => `<li><span><b>${esc(b.at)}</b><small>${plural(b.count, "entry", "entries")}</small></span>
+    ${backupFolder(st, false)}
+    <div class="bk-stats">
+      ${tile("Backups", String(st.count), `${st.auto} automatic, ${st.manual} manual`)}
+      ${tile("Most recent", last ? last.time : "–", last ? `${cap(last.day)} · ${plural(latest.count, "title", "titles")}` : "No backups yet")}
+      ${tile("Next backup", next ? next.time : "–", next ? cap(next.day) + (next.rel ? ` · ${next.rel}` : "") : "Automatic backups are off")}
+      ${tile("Space used", fileSize(st.size), "All backups")}
+    </div>
+    ${list.length ? `<p class="muted">Restoring adds the entries back; titles nuked since then stay.</p>
+    <ul class="backups">${list.map((b) => `<li><span><b>${esc(b.at.slice(0, 16))} <span class="bk-tag ${b.kind}">${b.kind === "auto" ? "Auto" : "Manual"}</span></b><small>${plural(b.count, "entry", "entries")}</small></span>
       <button class="btn btn-sm btn-readd" data-restore="${esc(b.name)}">${ICON.readd} Restore</button></li>`).join("")}</ul>`
-      : '<p class="muted">No backups yet. Nukarr saves one every time you clear the history.</p>'}
-    <div class="dialog-actions"><button class="btn" data-close>Close</button></div>`, (dlg) => {
+      : '<p class="muted">No backups yet. Back up now, or turn on automatic backups in Settings.</p>'}
+    <div class="dialog-actions"><button class="btn" id="backup-now">Back up now</button><button class="btn" data-close>Close</button></div>`, (dlg) => {
+    $("#backup-now", dlg).addEventListener("click", async (ev) => {
+      ev.currentTarget.disabled = true;
+      try {
+        const r = await api("/api/history/backup", { method: "POST" });
+        toast(`Backed up ${plural(r.count, "entry", "entries")}.`, "good");
+        closeDialog();
+        showBackups();
+      } catch (e) { toast(e.message, "bad"); ev.currentTarget.disabled = false; }
+    });
     $$("[data-restore]", dlg).forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try {
@@ -790,8 +812,8 @@ async function viewHistory() {
         <a class="btn" href="/api/history/export.txt" download>Export to txt</a>
         <a class="btn" href="/api/history/export.json" download>Export history.json</a>
         <button class="btn" id="import">Import history.json</button>
-        <button class="btn btn-quiet" id="backups">Backups</button>
-        <button class="btn btn-quiet" id="clear" ${h.items.length ? "" : "disabled"}>Clear history</button>
+        <button class="btn" id="backups">Backups</button>
+        <button class="btn" id="clear" ${h.items.length ? "" : "disabled"}>Clear history</button>
       </div>
     </header>
     <div id="progress-rescan">${progressHTML(S.jobs.rescan, "Checking")}</div>
@@ -1364,7 +1386,7 @@ const Cron = (() => {
   }
 
   // Live translation under a cron field: description, next runs, and a note when it runs often.
-  function live(input, out, next, tz) {
+  function live(input, out, next, tz, often = " Runs more often than once an hour; every check fetches all of Radarr, Sonarr and TMDb.") {
     const run = () => {
       const p = cronParse(input.value);
       const typed = input.value.trim() !== "";
@@ -1375,7 +1397,7 @@ const Cron = (() => {
       const n = cronNext(p, wallClock(tz), 3);
       const gap = cronOften(p, tz);
       next.textContent = (n.length ? `Next: ${n.map(fmtRun).join(", ")} (${tz}).` : "This does not happen in the next five years.")
-        + (gap < 60 ? " Runs more often than once an hour; every check fetches all of Radarr, Sonarr and TMDb." : "");
+        + (gap < 60 ? often : "");
       next.classList.toggle("warn", gap < 60);
     };
     input.addEventListener("input", run);
@@ -1387,23 +1409,61 @@ const Cron = (() => {
 
 const CRON_EXAMPLES = ["30 6 * * 1-5", "0 */6 * * *", "0 9 1,15 * *", "0 3 * * sat,sun", "*/15 * * * *", "@monthly"];
 const FREQUENCIES = [["off", "Off"], ["daily", "Every day"], ["weekly", "Every week"], ["cron", "Custom (cron)"]];
-function cronField(n) {
-  return `<label class="field wide" id="cron-field"><span>Cron expression</span>
-      <input class="cron-input" name="ntfy.cron" value="${esc(n.cron)}" placeholder="0 9 * * 1" spellcheck="false" autocomplete="off" autocapitalize="off">
+// One cron field with live translation and Try buttons; `id` keeps two of them apart on one page.
+function cronField(n, o = {}) {
+  const { name = "ntfy.cron", id = "cron", ph = "0 9 * * 1", value = n.cron } = o;
+  return `<label class="field wide" id="${id}-field"><span>Cron expression</span>
+      <input class="cron-input" name="${name}" value="${esc(value)}" placeholder="${ph}" spellcheck="false" autocomplete="off" autocapitalize="off">
       <small>Minute, hour, day of month, month, day of week. Shortcuts: @hourly, @daily, @weekly, @monthly.</small>
-      <small class="cron-text" id="cron-text" aria-live="polite"></small>
-      <small class="cron-next" id="cron-next"></small>
+      <small class="cron-text" id="${id}-text" aria-live="polite"></small>
+      <small class="cron-next" id="${id}-next"></small>
       <span class="cron-examples"><small>Try:</small>${CRON_EXAMPLES.map((e) => `<button type="button" class="btn btn-sm" data-cron="${e}">${e}</button>`).join("")}</span>
     </label>`;
 }
-function wireCron(tz) {
-  const input = $("[name='ntfy.cron']");
-  Cron.live(input, $("#cron-text"), $("#cron-next"), tz || "Etc/UTC");
-  document.querySelectorAll("[data-cron]").forEach((b) => b.addEventListener("click", () => {
+function wireCron(tz, o = {}) {
+  const { name = "ntfy.cron", id = "cron", often } = o;
+  const input = $(`[name='${name}']`);
+  Cron.live(input, $(`#${id}-text`), $(`#${id}-next`), tz || "Etc/UTC", often);
+  $$(`#${id}-field [data-cron]`).forEach((b) => b.addEventListener("click", () => {
     input.value = b.dataset.cron;
     input.dispatchEvent(new Event("input"));
     input.focus();
   }));
+}
+const BACKUP_FREQUENCIES = [["daily", "Every day"], ["weekly", "Every week"], ["cron", "Custom (cron)"]];
+const FOLDER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+function fileSize(b) { // small files: B, KB, MB
+  if (b < 1024) return `${b} B`;
+  if (b < 1048576) return `${Math.round(b / 1024)} KB`;
+  return b < 1073741824 ? `${(b / 1048576).toFixed(1)} MB` : bytes(b);
+}
+function whenParts(stamp) { // "2026-12-13 03:00" -> { day: "tomorrow", time: "03:00", rel: "in 16 h" }
+  const [d, t = "00:00"] = stamp.split(" ");
+  const now = new Date();
+  const day = (off) => { const x = new Date(now); x.setDate(x.getDate() + off); return x.toLocaleDateString("sv-SE"); };
+  const label = d === day(0) ? "today" : d === day(1) ? "tomorrow" : d === day(-1) ? "yesterday" : d;
+  const ms = new Date(`${d}T${t.slice(0, 5)}:00`) - now;
+  const h = Math.round(ms / 3600000);
+  const rel = ms <= 0 ? "" : ms < 3600000 ? `in ${Math.max(1, Math.round(ms / 60000))}\u00a0min` : h < 48 ? `in ${h}\u00a0h` : "";
+  return { day: label, time: t.slice(0, 5), rel };
+}
+function backupWhen(stamp) { // "tomorrow 03:00 (in 16 h)"
+  if (!stamp) return "";
+  const w = whenParts(stamp);
+  return `${w.day} ${w.time}${w.rel ? ` (${w.rel})` : ""}`;
+}
+function backupFolder(st, inSettings) {
+  const b = st.settings;
+  const when = b.enabled && st.next ? `next backup ${backupWhen(st.next)}` : "automatic backups are off";
+  const sub = inSettings
+    ? `${esc(st.container_folder)}/auto inside the container · ${when}` + (st.last_result ? `<br>Last: ${esc(st.last_run)} — ${esc(st.last_result)}` : "")
+    : (b.enabled ? `Automatic: ${esc(backupScheduleText(b).toLowerCase())}, keeps ${b.keep} · in <code>auto/</code>` : "Automatic backups are off. Turn them on in Settings.");
+  return `<div class="bk-folder">${FOLDER_ICON}<span><code>${esc(inSettings ? st.auto_folder : st.folder)}</code><small>${sub}</small></span></div>`;
+}
+function backupScheduleText(b) {
+  if (b.schedule === "cron") return Cron.describe(b.cron);
+  if (b.schedule === "weekly") return `Every ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][b.weekday]} at ${b.time}`;
+  return `Every day at ${b.time}`;
 }
 function scheduleText(n) {
   if (n.schedule === "off") return "Off";
@@ -1535,7 +1595,7 @@ async function viewSetup() {
       <div class="fieldset">${field("ntfy.url", "ntfy server", n.url, { ph: "https://ntfy.sh", mode: "url" })}${field("ntfy.topic", "Topic", n.topic, { ph: "nukarr-x7k2q9" })}
         ${field("ntfy_token", "Access token (optional)", s.ntfy_token, { type: "password", wide: true, hint: "For a protected topic: a token (tk_…) or username:password." })}</div>
       <h3 class="sub-title">Notify me about</h3><div class="checks">
-        ${[["new_targets", "New targets"], ["readd", "Re-add candidates"], ["summary", "Blast radius summary"], ["errors", "Failed checks"], ["nuked", "Nukes"], ["logins", "Failed sign-ins"]]
+        ${[["new_targets", "New targets"], ["readd", "Re-add candidates"], ["summary", "Blast radius summary"], ["errors", "Failed checks"], ["nuked", "Nukes"], ["logins", "Failed sign-ins"], ["backups", "Automatic backups"]]
           .map(([k, l]) => `<label class="check-row"><input type="checkbox" name="ntfy.events.${k}" ${n.events[k] ? "checked" : ""}><span><b>${l}</b></span></label>`).join("")}</div>`;
     test = "Send test notification";
   } else if (step.id === "schedule") {
@@ -1769,6 +1829,7 @@ async function viewSettings() {
   const s = await api("/api/settings");
   const r = s.readd;
   const n = s.ntfy;
+  const b = s.backups.settings;
   const EVENTS = [
     ["new_targets", "New targets", "Titles that just showed up on your streaming services, ready to nuke."],
     ["readd", "Re-add candidates", "Nuked titles that left your streaming services."],
@@ -1776,6 +1837,7 @@ async function viewSettings() {
     ["errors", "Failed checks", "Radarr, Sonarr or TMDb could not be reached."],
     ["nuked", "Nukes", "Every time you nuke titles, with the space freed."],
     ["logins", "Failed sign-ins", "Ten wrong passwords or setup codes within 10 minutes. At most once an hour."],
+    ["backups", "Automatic backups", "Every automatic History backup. A failed backup is also sent with Failed checks."],
   ];
   $("#view").innerHTML = `
     <header class="page-head"><div><h1 class="page-title">Settings</h1>
@@ -1792,6 +1854,8 @@ async function viewSettings() {
         <div class="fieldset"><label class="field wide"><span>Bearer token</span>
           <input name="tmdb_key" type="password" value="${esc(s.tmdb_key)}" spellcheck="false" autocomplete="new-password">
           <small>Free read access token from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>.</small></label></div>${testRow("TMDb")}</section>
+      <div class="save-row test-all-row"><button class="btn" type="button" id="test">Test all</button>
+        <span class="muted small">Tests the servers above with what is in the form, saved or not.</span></div>
       <section class="panel panel-pad"><h2 class="section-title">Re-add</h2>
         <p class="muted small" style="margin:-4px 0 12px">Defaults when you re-add a title from History; you can still change them per title.</p>
         <div class="fieldset" id="readd-fields"><p class="muted wide">Loading from Radarr and Sonarr…</p></div></section>
@@ -1830,9 +1894,28 @@ async function viewSettings() {
           <button class="btn" type="button" id="run-check">${ICON.refresh} Run check now</button>
         </div>
       </section>
+      <section class="panel panel-pad" id="backup-sec"><h2 class="section-title">Backups</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Saves a copy of History on a schedule. When the limit is reached, the oldest automatic backup is removed. Backups from Clear history and Back up now are never removed.</p>
+        <label class="check-row"><input type="checkbox" name="backups.enabled" ${b.enabled ? "checked" : ""}>
+          <span><b>Automatic backups</b><small>Restore or make one by hand under History → Backups.</small></span></label>
+        <div class="fieldset" id="bk-fields" style="margin-top:8px">
+          <label class="field"><span>Frequency</span><select name="backups.schedule">
+            ${BACKUP_FREQUENCIES.map(([v, l]) => `<option value="${v}" ${b.schedule === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          <div class="field-pair" id="bk-dt">
+          <label class="field" id="bk-wd"><span>Day</span><select name="backups.weekday">
+            ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<option value="${i}" ${b.weekday === i ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+          <label class="field"><span>Time</span><input name="backups.time" type="time" value="${esc(b.time)}"></label>
+          </div>
+          ${cronField(b, { name: "backups.cron", id: "bk-cron", ph: "0 3 * * *" })}
+          <label class="field"><span>Keep</span><input name="backups.keep" type="number" min="1" max="365" step="1" inputmode="numeric" value="${esc(b.keep)}">
+            <small>Most recent automatic backups, 1 to 365.</small></label>
+        </div>
+        <label class="check-row" style="margin-top:6px"><input type="checkbox" name="backups.skip_unchanged" ${b.skip_unchanged ? "checked" : ""}>
+          <span><b>Skip when History hasn't changed</b><small>So identical copies never push out the older, useful ones.</small></span></label>
+        ${backupFolder(s.backups, true)}
+      </section>
       <div class="save-row">
         <button class="btn btn-primary" id="save">Save settings</button>
-        <button class="btn" type="button" id="test">Test all</button>
       </div>
     </form>
     <section class="settings" style="margin-top:28px">
@@ -1865,6 +1948,7 @@ async function viewSettings() {
       else if (el.name.startsWith("readd.")) body.readd[el.name.slice(6)] = v;
       else if (el.name.startsWith("ntfy.events.")) body.ntfy.events[el.name.slice(12)] = v;
       else if (el.name.startsWith("ntfy.")) body.ntfy[el.name.slice(5)] = v;
+      else if (el.name.startsWith("backups.")) body.backups = { ...body.backups, [el.name.slice(8)]: v };
       else body[el.name] = v;
     }
     return body;
@@ -1903,6 +1987,20 @@ async function viewSettings() {
   };
   wireCron(s.schedule.tz);
   syncSchedule();
+  wireCron(s.backups.tz, { name: "backups.cron", id: "bk-cron", often: " Runs more often than once an hour; with Keep at " +
+    "its limit, older backups go fast." });
+  const syncBackups = () => {
+    const on = $("[name='backups.enabled']").checked;
+    const v = $("[name='backups.schedule']").value;
+    $("#bk-wd").hidden = v !== "weekly";
+    $("#bk-dt").hidden = v === "cron";
+    $("#bk-cron-field").hidden = v !== "cron";
+    $$("#bk-fields input, #bk-fields select, #bk-fields button, [name='backups.skip_unchanged']").forEach((el) => { el.disabled = !on; });
+    $("#bk-fields").classList.toggle("is-off", !on);
+  };
+  syncBackups();
+  $("[name='backups.enabled']").addEventListener("change", syncBackups);
+  $("[name='backups.schedule']").addEventListener("change", syncBackups);
   $("[name='ntfy.schedule']").addEventListener("change", syncSchedule);
   $("#ntfy-test").addEventListener("click", async (e) => {
     const btn = e.currentTarget;

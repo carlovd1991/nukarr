@@ -52,6 +52,13 @@ lists in your Radarr or Sonarr, with your defaults from Settings already selecte
 starts right away. Like nuking, re-adding is always your call, never automatic. **Clear history**
 writes a backup first and asks twice; **Backups** puts one back.
 
+History is also backed up automatically, every night at 03:00 by default. Pick daily, weekly or
+any cron expression, how many backups to keep (30 by default; the oldest goes when a new one
+arrives), and whether to skip a backup when nothing changed. Turn it off in **Settings → Backups**.
+**History → Backups** shows the folder, how many backups there are, the most recent one with its
+number of titles, and when the next one runs. Backups from **Clear history** and **Back up now**
+are never removed.
+
 <p align="center"><img src="docs/images/history.png" alt="Nuke history with re-add buttons" width="100%"></p>
 
 ### Stats
@@ -73,7 +80,8 @@ a series on Videoland is still in it. Changes apply right away, no new fetch nee
 The first visit walks you through the theme, TMDb, country and services, Radarr/Sonarr,
 Jellyfin/Plex, re-add options, notifications and the automatic check — every step with a test
 button where there's something to test. Settings has a test button for every service, which
-answers with its version, libraries, root folders or streaming data.
+answers with its version, libraries, root folders or streaming data, and **Test all** right under
+the servers checks them in one go, with what is in the form, saved or not.
 
 <p align="center"><img src="docs/images/setup.png" alt="Setup wizard, step 1: picking one of the four themes" width="100%"></p>
 
@@ -90,7 +98,9 @@ The whole app works on a phone, with a tab bar at the bottom. Add it to your hom
   History if Radarr/Sonarr left files in your storage.
 - **Notifications** via [ntfy](https://ntfy.sh) and an **automatic check** (daily, weekly or any
   cron expression, translated into plain English as you type): new
-  titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks.
+  titles to nuke, nuked titles that left your services, a blast-radius summary, failed checks,
+  automatic backups.
+- **Automatic backups** of History on a schedule, keeping the newest 30 (you choose how many).
 - **Posters** on hover and a login screen (one account).
 
 ### Themes
@@ -204,7 +214,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Every release is published as `latest`, as its version (`2.19.0`) and as its minor version
+Every release is published as `latest`, as its version (`2.20.0`) and as its minor version
 (`2.19`). Pin `:2.19` in `compose.yaml` to get fixes but no new features. Building it yourself:
 `git pull && docker compose up -d --build`.
 
@@ -263,8 +273,9 @@ Want it anyway? Feel free to fork Nukarr and build it yourself.
 | `library.json` | the last fetch of Radarr and Sonarr, with watched status and root folder per title |
 | `posters.json` | posters looked up for history entries |
 | `provider_colors.json`, `logos/` | the services TMDb knows for your country: logo, colour and ID |
-| `schedule.json` | state of the automatic check |
-| `backups/` | history backups, one per "Clear history" |
+| `schedule.json` | state of the automatic check and automatic backups |
+| `backups/` | history backups from "Clear history" and "Back up now"; never removed by Nukarr |
+| `backups/auto/` | automatic history backups; the oldest go when the limit in Settings is reached |
 
 ## Security
 
@@ -302,6 +313,7 @@ NUKARR_DATA_DIR=./data uvicorn app.main:app --reload
 - `app/core.py` — settings, history, Radarr/Sonarr/TMDb, fetch, nuke, rescan, re-add, services
 - `app/insights.py` — watched status (Jellyfin/Plex), disk space, statistics
 - `app/notify.py` — ntfy and the automatic check
+- `app/backups.py` — automatic history backups
 - `app/cron.py` — cron expressions for the automatic check (the web app has the same rules in `app.js`)
 - `app/main.py` — API, login, static files
 - `app/static/` — the web app; fonts (Archivo, Big Shoulders Stencil, Russo One, ZCOOL QingKe HuangYou, El Messiri) are OFL
